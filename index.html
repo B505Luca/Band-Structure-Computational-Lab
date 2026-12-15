@@ -39,7 +39,7 @@
             <label class="search-box"><span>⌕</span><input id="elementSearch" type="search" placeholder="Cerca elemento o simbolo…" autocomplete="off"></label>
             <div class="status-line" id="tableStatus"><span class="loader"></span> Connessione ad AFLOW LIB1…</div>
           </div>
-          <div id="periodicTable" class="periodic-table" aria-label="Tavola periodica interattiva"></div>\n          <section id="compoundPicker" class="compound-picker hidden" aria-live="polite"><div class="picker-heading"><div><div class="eyebrow">COMPOSTI DISPONIBILI</div><h3>Alluminio (Al)</h3></div><button id="closeCompoundPicker" class="picker-close" type="button" aria-label="Chiudi">×</button></div><button id="pureAlOption" class="compound-option" type="button"><strong>Al</strong><span>Alluminio puro · dati elementari AFLOW</span></button><button class="compound-option" type="button" disabled><strong>AlB₂</strong><span>Diboruro di alluminio · pagina in preparazione</span></button></section>
+          <div id="periodicTable" class="periodic-table" aria-label="Tavola periodica interattiva"></div>\n          <section id="compoundPicker" class="compound-picker hidden" aria-live="polite"><label class="compound-search"><span>⌕</span><input id="compoundSearch" type="search" placeholder="Cerca un composto…" autocomplete="off"></label><div class="picker-heading"><div><div class="eyebrow">COMPOSTI DISPONIBILI</div><h3>Alluminio (Al)</h3></div><button id="closeCompoundPicker" class="picker-close" type="button" aria-label="Chiudi">×</button></div><button id="pureAlOption" class="compound-option" type="button"><strong>Al</strong><span>Alluminio puro · dati elementari AFLOW</span></button><button class="compound-option" type="button" disabled><strong>AlB₂</strong><span>Diboruro di alluminio · pagina in preparazione</span></button></section>
           <div class="table-foot"><span>Gli elementi evidenziati hanno almeno una struttura unary indicizzata in LIB1.</span><span id="elementCount" class="mono">— / 118 ELEMENTS</span></div>
         </section>
         <div class="bottom-note"><span>AFLOW LIB1</span><span>COMPUTATIONAL MATERIALS SCIENCE</span><span>DATA-DRIVEN EXPLORATION</span></div>
@@ -51,7 +51,7 @@
           <div><div class="eyebrow">ELEMENT / <span id="materialAtomicNumber">—</span></div><h1><span id="materialSymbol">Si</span><small id="materialName">Silicon</small></h1></div>
           <div class="element-stamp" id="materialStamp">Si</div>
         </div>
-        <div class="material-layout">
+        <section id="aluminumVisuals" class="aluminum-visuals hidden"><article><div class="eyebrow">REAL SPACE</div><h2>Alluminio · cella FCC</h2><p>a = 4,049 Å · cubo convenzionale</p><div id="alCell3d" class="crystal-view"></div></article><article><div class="eyebrow">RECIPROCAL SPACE</div><h2>Prima zona di Brillouin</h2><p>Reticolo reciproco BCC · 1BZ troncata ottaedrica</p><div id="alBz3d" class="crystal-view"></div></article></section><div class="material-layout">
           <aside class="material-sidebar">
             <div class="side-label">CRYSTAL STRUCTURES <span id="structureCount">0</span></div>
             <div id="structureList" class="structure-list"><div class="empty-state">Seleziona un elemento dalla tavola periodica.</div></div>
