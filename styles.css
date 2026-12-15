@@ -126,3 +126,11 @@ footer{border-color:var(--line);color:#71808e}footer a{color:#b5d987}
 .model-method-note a:hover{color:#d9f4ad}
 @media(max-width:850px){.band-model-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.dft-band-chart{height:300px}.model-controls-heading{align-items:flex-start;flex-direction:column}.model-inputs{grid-template-columns:1fr}.theory-band-chart{height:300px}.band-model-card{padding:12px}}
+
+/* Band model layout: one full-width row per model */
+.band-model-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+.band-model-card{width:100%}
+.band-model-card .theory-band-chart{height:360px}
+.band-model-card .model-controls{margin:14px 0}
+.dft-band-chart .modebar{top:8px!important;right:8px!important}
+@media(max-width:700px){.band-model-card .theory-band-chart{height:300px}}
