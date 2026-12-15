@@ -43,7 +43,19 @@ async function loadMaterial(m,button){currentMaterial=m;document.querySelectorAl
 function renderCrystalProperties(m){const props=[['CHEMICAL FORMULA',m.compound],['CRYSTAL SYSTEM',m.crystal_system||m.lattice_system_relax],['BRAVAIS LATTICE',m.Bravais_lattice_relax],['PEARSON SYMBOL',m.Pearson_symbol_relax],['SPACE GROUP',m.spacegroup_relax],['NUMBER OF ATOMS',m.natoms],['CELL VOLUME (Å³)',m.volume_cell],['DENSITY',m.density],['BAND GAP TYPE',m.Egap_type],['DFT CODE',m.dft_type],['BAND K-PATH',m.kpoints_bands_path],['AFLOW UID',m.auid]];$('crystalProperties').innerHTML=props.map(([k,v])=>`<div class="property"><span>${k}</span><b>${escapeHtml(v??'—')}</b></div>`).join('')}
 function renderBandPlaceholder(message){$('bandsChart').innerHTML=`<div class="chart-empty"><span>↗</span><b>Band structure non disponibile in anteprima</b><small>${escapeHtml(message||'Il visualizzatore mostrerà esclusivamente dati di banda effettivamente recuperati da AFLOW. Nessuna curva viene simulata o inventata.')}</small></div>`}
 function plotBands(data,target='bandsChart'){let points=data;if(data&&data.bands)points=data.bands;if(data&&data.band_structure)points=data.band_structure;if(!Array.isArray(points)||!points.length)return false;const chart=document.getElementById(target);if(chart)chart.replaceChildren();let traces=[];if(Array.isArray(points[0])&&Array.isArray(points[0][0])){points.forEach((band,i)=>{const x=band.map(p=>p[0]),y=band.map(p=>p[1]);traces.push({x,y,mode:'lines',type:'scatter',line:{width:1.5,color:'#6d963c'},name:`Band ${i+1}`,showlegend:false})})}else if(Array.isArray(points[0])&&points[0].length>=2){traces=[{x:points.map(p=>p[0]),y:points.map(p=>p[1]),mode:'markers+lines',type:'scatter',line:{color:'#719a43'},marker:{size:3},showlegend:false}]}else return false;Plotly.newPlot(target,traces,{margin:{l:55,r:20,t:20,b:45},paper_bgcolor:'#0e151d',plot_bgcolor:'#0e151d',font:{family:'DM Mono, monospace',size:10,color:'#a2afbb'},xaxis:{title:'k-path',gridcolor:'#293744',zeroline:false},yaxis:{title:'Energy (eV)',gridcolor:'#293744',zeroline:true,zerolinecolor:'#718b55'},showlegend:false},{responsive:true,displaylogo:false});return true}
-function plotBandImage(url,target){const chart=document.getElementById(target);if(!chart)return;chart.replaceChildren();Plotly.newPlot(target,[],{margin:{l:8,r:8,t:8,b:8},paper_bgcolor:'#0e151d',plot_bgcolor:'#0e151d',xaxis:{range:[0,1000],visible:false,fixedrange:false},yaxis:{range:[0,700],visible:false,fixedrange:false,scaleanchor:'x',scaleratio:1},images:[{source:url,xref:'x',yref:'y',x:0,y:700,sizex:1000,sizey:700,sizing:'contain',layer:'below'}]},{responsive:true,displaylogo:false,scrollZoom:true,modeBarButtonsToRemove:['select2d','lasso2d']});}const backButton=$('backButton');if(backButton)backButton.addEventListener('click',()=>switchView('home'));
+function plotBandImage(source,target){
+ const chart=document.getElementById(target);if(!chart)return;chart.replaceChildren();
+ const img=new Image();
+ img.onload=()=>{
+  const cropWidth=Math.round(img.naturalWidth*0.72);
+  const canvas=document.createElement("canvas");canvas.width=cropWidth;canvas.height=img.naturalHeight;
+  const context=canvas.getContext("2d");context.drawImage(img,0,0,cropWidth,img.naturalHeight,0,0,cropWidth,img.naturalHeight);
+  const bandOnly=canvas.toDataURL("image/png");
+  Plotly.newPlot(chart,[],{margin:{l:0,r:0,t:0,b:0},paper_bgcolor:"#0e151d",plot_bgcolor:"#0e151d",xaxis:{range:[0,1],visible:false,fixedrange:false},yaxis:{range:[0,1],visible:false,fixedrange:false},images:[{source:bandOnly,xref:"paper",yref:"paper",x:0,y:1,sizex:1,sizey:1,sizing:"stretch",layer:"below"}]},{responsive:true,displaylogo:false,scrollZoom:true,modeBarButtonsToRemove:["select2d","lasso2d"]});
+ };
+ img.onerror=()=>{chart.innerHTML='<div class="empty-state">Immagine delle bande AFLOW non disponibile.</div>';};
+ img.src=source;
+}const backButton=$('backButton');if(backButton)backButton.addEventListener('click',()=>switchView('home'));
 $('closeCompoundPicker').addEventListener('click',()=>{ $('compoundPicker').classList.add('hidden');document.querySelectorAll('.element').forEach(c=>c.classList.remove('selected'));});
 function aluminumConventionalLattice(record){
  const conventional=record&&record.aflow_prototype_params_values_relax;
@@ -73,11 +85,15 @@ function renderAluminumParameters(record,a){
   ["STRUTTURA CRISTALLINA","FCC \u00B7 cubica"],
   ["GRUPPO SPAZIALE","Fm-3m ("+spaceGroup+")"],
   ["DENSIT\u00C0",densityText],
-  ["PARAMETRO RETICOLARE CUBICO a",a.toFixed(3).replace(".",",")+" \u00C5"]
+  ["PARAMETRO RETICOLARE CUBICO a",a.toFixed(3).replace(".",",")+" \u00C5"],
+  ["MASSA EFFICACE m*/mₑ","1,00"]
  ].map(([label,value])=>'<div class="property"><span>'+label+'</span><b>'+escapeHtml(value)+'</b></div>').join("");
 }
 $("pureAlOption").addEventListener("click",async()=>{
  $("compoundPicker").classList.add("hidden");
+ const aluminum=ELEMENTS.find(element=>element[0]==="Al");
+ if(aluminum){currentElement=aluminum;$("materialSymbol").textContent="Al";$("materialName").textContent="Alluminio";$("materialAtomicNumber").textContent="13";$("materialStamp").textContent="Al";}
+ $("materialValence").classList.remove("hidden");
  switchView("material");
  $("aluminumVisuals").classList.remove("hidden");
  aluminumLatticeConstant=4.039048;
@@ -113,11 +129,11 @@ async function loadAluminumBandData(a=aluminumLatticeConstant){
   currentAlKPath=Array.isArray(record.kpoints_bands_path)?record.kpoints_bands_path:DEFAULT_FCC_KPATH;
   currentAlKPointsPerSegment=Number(record.kpoints_bands_nkpts)||20;
   const segments=parseFccKPath(currentAlKPath);
-  const pathText=segments.map(pair=>pair[0]+"\u2013"+pair[1]).join(" \u00B7 ");
-  $("dftRecordSummary").innerHTML='Record AFLOW: <strong>'+escapeHtml(record.auid||"Al FCC")+'</strong>. Metodo DFT: <strong>'+escapeHtml((record.dft_type||[]).join(", ")||"non specificato")+'</strong>. Percorso k: <strong>'+escapeHtml(pathText||"non disponibile")+'</strong>.';
+  const pathText=segments.map(pair=>pair[0]+" \u2192 "+pair[1]).join(" &nbsp;|&nbsp; ");
+  $("dftRecordSummary").innerHTML='Bande DFT calcolate da AFLOWLIB, usate come confronto teorico con i metodi studiati a lezione. <span class="kpath-label">Percorso dei punti ad alta simmetria:</span> <strong>'+pathText+'</strong>.';
   renderBandModels(currentAlKPath,a,currentAlKPointsPerSegment);
   if(result.bandData&&plotBands(result.bandData,"dftBandChart")){chart.dataset.loaded="true";}
-  else if(result.bandPlotUrl){plotBandImage(result.bandPlotUrl,"dftBandChart");}  else chart.innerHTML='<div class="empty-state">'+escapeHtml(result.bandError||"Grafico DFT non disponibile nel record AFLOW.")+'</div>';
+  else if(result.bandPlotDataUrl||result.bandPlotUrl){plotBandImage(result.bandPlotDataUrl||result.bandPlotUrl,"dftBandChart");}  else chart.innerHTML='<div class="empty-state">'+escapeHtml(result.bandError||"Grafico DFT non disponibile nel record AFLOW.")+'</div>';
  }catch(error){
   chart.innerHTML='<div class="empty-state">Errore nel recupero delle bande AFLOW: '+escapeHtml(error.message)+'</div>';
   currentAlKPath=DEFAULT_FCC_KPATH;
@@ -242,7 +258,7 @@ function renderModelChart(id,curves,path,color){
   paper_bgcolor:"#0e151d",plot_bgcolor:"#0e151d",
   font:{family:"DM Mono, monospace",size:9,color:"#a2afbb"},
   xaxis:{title:"Percorso k (\u00C5\u207B\u00B9)",range:path.range,tickmode:"array",tickvals:path.ticks.map(tick=>tick.x),ticktext:path.ticks.map(tick=>tick.label),gridcolor:"#253340",zeroline:false},
-  yaxis:{title:"E \u2212 E_F (eV)",range:[-13,15],gridcolor:"#253340",zeroline:false},
+  yaxis:{title:"E \u2212 E_F (eV)",range:[-10,10],dtick:5,gridcolor:"#253340",zeroline:false},
   showlegend:false,shapes
  },{responsive:true,displaylogo:false,scrollZoom:true});
 }
@@ -284,7 +300,7 @@ function renderBandModels(rawPath,a,nkpts){
  }
  renderModelChart("emptyLatticeChart",el,route,"#76d8d1");
  renderModelChart("nearlyFreeChart",nfe,route,"#b7ef55");
- $("modelEnergyReference").textContent="Reticolo AFLOW: a = "+a.toFixed(3).replace(".",",")+" \u00C5 \u00B7 m*/m\u2091 = "+massRatio.toFixed(2)+" \u00B7 E_F del gas libero = "+fermi.toFixed(2)+" eV \u00B7 percorso e "+Math.max(6,Math.min(80,Math.round(Number(nkpts)||20)))+" punti per tratto dal record DFT.";
+ $("modelEnergyReference").textContent="Reticolo AFLOW: a = "+a.toFixed(3).replace(".",",")+" \u00C5 \u00B7 E_F del gas libero = "+fermi.toFixed(2)+" eV \u00B7 percorso e "+Math.max(6,Math.min(80,Math.round(Number(nkpts)||20)))+" punti per tratto.";
 }
 function updateTheoreticalBands(){
  renderBandModels(currentAlKPath||DEFAULT_FCC_KPATH,aluminumLatticeConstant,currentAlKPointsPerSegment);
