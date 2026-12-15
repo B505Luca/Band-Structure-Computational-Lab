@@ -40,3 +40,11 @@ body{background:var(--bg);color:var(--ink)}
 .toast{background:#d9e8c8;color:#14200f}
 footer{border-color:var(--line);color:#71808e}footer a{color:#b5d987}
 @media(max-width:620px){.topbar-right{color:#8795a3}}
+
+/* Band Explorer v0.0.1 header */
+.brand{gap:14px}
+.brand-logo{width:54px;height:54px;object-fit:contain;flex:0 0 auto}
+.brand-copy b{font-size:12px;letter-spacing:.13em}
+.brand-copy small{font:10px Manrope,sans-serif;letter-spacing:.02em;margin-top:5px;color:#aab6c2}
+.student-name{font:10px 'DM Mono',monospace;letter-spacing:.04em;color:#d4dde6}
+@media(max-width:620px){.brand-logo{width:42px;height:42px}.brand-copy b{font-size:9px}.brand-copy small{font-size:8px}.student-name{font-size:8px}}
