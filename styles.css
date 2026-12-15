@@ -60,3 +60,11 @@ footer{border-color:var(--line);color:#71808e}footer a{color:#b5d987}
 .compound-option:not(:disabled):hover{transform:translateY(-2px);border-color:#a9d86b;background:#223321;box-shadow:0 8px 20px rgba(0,0,0,.24)}
 .compound-option:not(:disabled):focus-visible{outline:2px solid #b7ef55;outline-offset:3px}
 .compound-option:disabled{cursor:not-allowed}
+
+.compound-search{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--line);border-radius:5px;margin-bottom:12px;color:#93a1af}
+.compound-search input{flex:1;background:transparent;border:0;outline:0;color:var(--ink);font:11px Manrope}
+.aluminum-visuals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.aluminum-visuals article{padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:7px}
+.aluminum-visuals h2{font-size:17px;margin:8px 0 4px}.aluminum-visuals p{font-size:10px;color:#93a1af;margin:0}
+.crystal-view{height:360px;margin-top:8px}
+@media(max-width:700px){.aluminum-visuals{grid-template-columns:1fr}.crystal-view{height:300px}}
