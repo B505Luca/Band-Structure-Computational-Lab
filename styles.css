@@ -48,3 +48,10 @@ footer{border-color:var(--line);color:#71808e}footer a{color:#b5d987}
 .brand-copy small{font:10px Manrope,sans-serif;letter-spacing:.02em;margin-top:5px;color:#aab6c2}
 .student-name{font:10px 'DM Mono',monospace;letter-spacing:.04em;color:#d4dde6}
 @media(max-width:620px){.brand-logo{width:42px;height:42px}.brand-copy b{font-size:9px}.brand-copy small{font-size:8px}.student-name{font-size:8px}}
+
+.compound-picker{margin-top:20px;padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
+.picker-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.picker-heading h3{margin:7px 0 0;font-size:18px}
+.picker-close{border:0;background:transparent;color:var(--muted);font-size:24px;cursor:pointer}
+.compound-option{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:5px;background:#18222c;color:var(--ink);opacity:.8}
+.compound-option strong{font-size:16px}.compound-option span{font-size:11px;color:#93a1af}
