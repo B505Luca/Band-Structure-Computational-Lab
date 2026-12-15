@@ -1,4 +1,13 @@
 {
-  "functions": {"api/aflow.js": {"maxDuration": 30}},
-  "rewrites": [{"source": "/api/aflow", "destination": "/api/aflow"}]
+  "functions": {
+    "api/aflow.js": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
 }
