@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Esploratore interattivo delle proprietà elettroniche dei materiali elementari AFLOW LIB1." />
+  <title>Solid State Explorer — AFLOW LIB1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Solid State Explorer home">
+        <span class="brand-mark">S<span>·</span></span>
+        <span><b>SOLID STATE</b><small>EXPLORER / AFLOW LIB1</small></span>
+      </a>
+      <div class="topbar-right"><span class="source-dot"></span><span>DATA SOURCE <b>AFLOW</b></span><span class="top-separator"></span><span class="mono">v0.1.0</span></div>
+    </header>
+
+    <main>
+      <section id="homeView" class="view active">
+        <div class="hero">
+          <div class="eyebrow"><span class="eyebrow-line"></span> MATERIALS DATABASE / LIB1</div>
+          <h1>Explore the<br><em>electronic nature</em><br>of matter.</h1>
+          <p class="hero-copy">Seleziona un elemento per esplorare le sue strutture cristalline calcolate e le proprietà elettroniche disponibili nel database AFLOW.</p>
+          <div class="hero-meta"><span>01 — ELEMENT SELECTOR</span><span>UNARY MATERIALS ONLY</span></div>
+        </div>
+
+        <section class="selector-panel">
+          <div class="panel-heading">
+            <div><div class="eyebrow">PERIODIC TABLE</div><h2>Seleziona un elemento</h2></div>
+            <div class="availability"><span class="legend-dot available"></span> Disponibile <span class="legend-dot unavailable"></span> Non presente</div>
+          </div>
+          <div class="table-tools">
+            <label class="search-box"><span>⌕</span><input id="elementSearch" type="search" placeholder="Cerca elemento o simbolo…" autocomplete="off"></label>
+            <div class="status-line" id="tableStatus"><span class="loader"></span> Connessione ad AFLOW LIB1…</div>
+          </div>
+          <div id="periodicTable" class="periodic-table" aria-label="Tavola periodica interattiva"></div>
+          <div class="table-foot"><span>Gli elementi evidenziati hanno almeno una struttura unary indicizzata in LIB1.</span><span id="elementCount" class="mono">— / 118 ELEMENTS</span></div>
+        </section>
+        <div class="bottom-note"><span>AFLOW LIB1</span><span>COMPUTATIONAL MATERIALS SCIENCE</span><span>DATA-DRIVEN EXPLORATION</span></div>
+      </section>
+
+      <section id="materialView" class="view">
+        <button id="backButton" class="back-button">← <span>Torna alla tavola periodica</span></button>
+        <div class="material-heading">
+          <div><div class="eyebrow">ELEMENT / <span id="materialAtomicNumber">—</span></div><h1><span id="materialSymbol">Si</span><small id="materialName">Silicon</small></h1></div>
+          <div class="element-stamp" id="materialStamp">Si</div>
+        </div>
+        <div class="material-layout">
+          <aside class="material-sidebar">
+            <div class="side-label">CRYSTAL STRUCTURES <span id="structureCount">0</span></div>
+            <div id="structureList" class="structure-list"><div class="empty-state">Seleziona un elemento dalla tavola periodica.</div></div>
+            <div class="side-source"><span class="source-dot"></span><div><b>AFLOW LIB1</b><small>Unary prototype library</small></div></div>
+          </aside>
+          <section class="detail-main">
+            <div id="detailPlaceholder" class="detail-placeholder"><div class="placeholder-orbit">◎</div><h2>Seleziona una struttura</h2><p>Le proprietà elettroniche e cristallografiche verranno caricate dalla relativa voce AFLOW.</p></div>
+            <div id="detailContent" class="detail-content hidden">
+              <div class="detail-title-row"><div><div class="eyebrow">SELECTED MATERIAL</div><h2 id="selectedFormula">Si</h2><p id="selectedPrototype" class="muted">—</p></div><a id="aflowRecordLink" class="external-link" href="#" target="_blank" rel="noreferrer">AFLOW RECORD ↗</a></div>
+              <div class="metric-grid">
+                <article class="metric-card"><span>BAND GAP</span><strong id="metricGap">—</strong><small>eV · DFT</small></article>
+                <article class="metric-card"><span>GAP CHARACTER</span><strong id="metricGapType">—</strong><small>AFLOW classification</small></article>
+                <article class="metric-card"><span>SPACE GROUP</span><strong id="metricSpaceGroup">—</strong><small>Relaxed structure</small></article>
+                <article class="metric-card"><span>ATOMS / CELL</span><strong id="metricAtoms">—</strong><small>Primitive / conventional as stored</small></article>
+              </div>
+              <div class="data-tabs"><button class="tab active" data-tab="bands">Band structure</button><button class="tab" data-tab="structure">Crystal data</button><button class="tab" data-tab="record">AFLOW record</button></div>
+              <div id="bandsTab" class="tab-panel">
+                <div class="chart-heading"><div><h3>Electronic band structure</h3><p>Energy referenced to the Fermi level, when supplied by AFLOW.</p></div><span class="chart-unit">ENERGY / eV</span></div>
+                <div id="bandsChart" class="bands-chart"><div class="chart-empty"><span>↗</span><b>Band data not loaded</b><small>La presenza del record non garantisce che il file delle bande sia disponibile. Verrà mostrato solo un grafico ricavato dai dati originali.</small></div></div>
+                <div id="bandsFileNote" class="file-note"></div>
+              </div>
+              <div id="structureTab" class="tab-panel hidden"><div class="property-grid" id="crystalProperties"></div></div>
+              <div id="recordTab" class="tab-panel hidden"><pre id="rawRecord" class="raw-record"></pre></div>
+              <div class="disclaimer">I valori visualizzati provengono dai calcoli AFLOW. Non vengono ricostruite o interpolate bande elettroniche in assenza dei relativi dati.</div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+    <footer><span>BUILT FOR SOLID STATE PHYSICS</span><span>DATA: AFLOW / LIB1 · <a href="https://aflow.org/documentation/" target="_blank" rel="noreferrer">API DOCUMENTATION ↗</a></span></footer>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

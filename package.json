@@ -1,0 +1,8 @@
+{
+  "name": "solid-state-explorer-aflow-lib1",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive elemental materials explorer using AFLOW LIB1",
+  "scripts": {"dev": "vercel dev", "deploy": "vercel --prod"},
+  "engines": {"node": ">=18"}
+}
