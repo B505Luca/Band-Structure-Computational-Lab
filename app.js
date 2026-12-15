@@ -117,7 +117,7 @@ async function loadAluminumBandData(a=aluminumLatticeConstant){
   $("dftRecordSummary").innerHTML='Record AFLOW: <strong>'+escapeHtml(record.auid||"Al FCC")+'</strong>. Metodo DFT: <strong>'+escapeHtml((record.dft_type||[]).join(", ")||"non specificato")+'</strong>. Percorso k: <strong>'+escapeHtml(pathText||"non disponibile")+'</strong>.';
   renderBandModels(currentAlKPath,a,currentAlKPointsPerSegment);
   if(result.bandData&&plotBands(result.bandData,"dftBandChart")){chart.dataset.loaded="true";}
-  else if(result.bandPlotUrl){plotBandImage(result.bandPlotUrl,"dftBandChart");$("bandsFileNote").textContent="Figura DFT originale AFLOW: usa i controlli del grafico per zoomare e spostarti. AFLOW non fornisce qui i punti numerici per l’hover.";}  else chart.innerHTML='<div class="empty-state">'+escapeHtml(result.bandError||"Grafico DFT non disponibile nel record AFLOW.")+'</div>';
+  else if(result.bandPlotUrl){plotBandImage(result.bandPlotUrl,"dftBandChart");}  else chart.innerHTML='<div class="empty-state">'+escapeHtml(result.bandError||"Grafico DFT non disponibile nel record AFLOW.")+'</div>';
  }catch(error){
   chart.innerHTML='<div class="empty-state">Errore nel recupero delle bande AFLOW: '+escapeHtml(error.message)+'</div>';
   currentAlKPath=DEFAULT_FCC_KPATH;
