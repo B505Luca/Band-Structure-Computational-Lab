@@ -92,3 +92,7 @@ footer{border-color:var(--line);color:#71808e}footer a{color:#b5d987}
 .density-parameter span{font:8px 'DM Mono',monospace;letter-spacing:.1em;color:#aab6c2}
 .density-parameter strong{font:600 13px Manrope;color:#e8edf2}
 @media(max-width:620px){.lattice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.aflow-band-figure{margin:0;padding:12px}
+.aflow-band-figure img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;background:#fff;border-radius:4px}
+.aflow-band-figure figcaption{margin-top:8px;color:#93a1af;font:10px/1.5 'DM Mono',monospace}
