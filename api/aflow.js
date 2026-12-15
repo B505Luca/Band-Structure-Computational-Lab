@@ -53,15 +53,15 @@ module.exports = async (req, res) => {
       const recordResponse = await fetch(root + '/aflowlib.json');
       if (!recordResponse.ok) return json(res, 200, {record:null,bandData:null,bandError:'aflowlib.json non disponibile per questo record.'});
       const record = await recordResponse.json();
-      let bandData = null, bandError = null;
-      const bandResponse = await fetch(root + '/data.bands.json');
-      if (bandResponse.ok) {
-        try { bandData = await bandResponse.json(); }
-        catch (_) { bandError = 'Il file data.bands.json non è in formato JSON leggibile.'; }
-      } else {
-        bandError = 'Il file data.bands.json non risulta disponibile per questo record.';
+      let bandData = null, bandError = null, bandsUrl = null;
+      for (const filename of ['data.bands.json','edata.bands.json']) {
+        const bandResponse = await fetch(root + '/' + filename);
+        if (!bandResponse.ok) continue;
+        try { bandData = await bandResponse.json(); bandsUrl = root + '/' + filename; break; }
+        catch (_) { bandError = filename + ' non è in formato JSON leggibile.'; }
       }
-      return json(res, 200, {record,bandData,bandError,recordUrl:root+'/aflowlib.json',bandsUrl:root+'/data.bands.json'});
+      if (!bandData && !bandError) bandError = 'Né data.bands.json né edata.bands.json sono disponibili per questo record.';
+      return json(res, 200, {record,bandData,bandError,recordUrl:root+'/aflowlib.json',bandsUrl});
     }
     return json(res, 400, {error:'Unknown action. Use elements, materials, or detail.'});
   } catch (error) {
