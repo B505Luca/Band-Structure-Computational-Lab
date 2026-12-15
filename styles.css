@@ -55,3 +55,8 @@ footer{border-color:var(--line);color:#71808e}footer a{color:#b5d987}
 .picker-close{border:0;background:transparent;color:var(--muted);font-size:24px;cursor:pointer}
 .compound-option{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:5px;background:#18222c;color:var(--ink);opacity:.8}
 .compound-option strong{font-size:16px}.compound-option span{font-size:11px;color:#93a1af}
+
+.compound-option:not(:disabled){cursor:pointer;opacity:1;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease}
+.compound-option:not(:disabled):hover{transform:translateY(-2px);border-color:#a9d86b;background:#223321;box-shadow:0 8px 20px rgba(0,0,0,.24)}
+.compound-option:not(:disabled):focus-visible{outline:2px solid #b7ef55;outline-offset:3px}
+.compound-option:disabled{cursor:not-allowed}
