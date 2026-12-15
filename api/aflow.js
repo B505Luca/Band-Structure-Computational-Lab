@@ -61,7 +61,8 @@ module.exports = async (req, res) => {
         catch (_) { bandError = filename + ' non è in formato JSON leggibile.'; }
       }
       if (!bandData && !bandError) bandError = 'Né data.bands.json né edata.bands.json sono disponibili per questo record.';
-      return json(res, 200, {record,bandData,bandError,recordUrl:root+'/aflowlib.json',bandsUrl});
+      const bandPlotUrl = root + '/' + String(record.prototype || '').replace(/[^a-zA-Z0-9._-]/g,'') + '_banddos.png';
+      return json(res, 200, {record,bandData,bandError,recordUrl:root+'/aflowlib.json',bandsUrl,bandPlotUrl});
     }
     return json(res, 400, {error:'Unknown action. Use elements, materials, or detail.'});
   } catch (error) {
