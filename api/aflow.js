@@ -62,7 +62,14 @@ module.exports = async (req, res) => {
       }
       if (!bandData && !bandError) bandError = 'Né data.bands.json né edata.bands.json sono disponibili per questo record.';
       const bandPlotUrl = root + '/' + String(record.prototype || '').replace(/[^a-zA-Z0-9._-]/g,'') + '_banddos.png';
-      return json(res, 200, {record,bandData,bandError,recordUrl:root+'/aflowlib.json',bandsUrl,bandPlotUrl});
+      let bandPlotDataUrl = null;
+      try {
+        const imageResponse = await fetch(bandPlotUrl);
+        if (imageResponse.ok && (imageResponse.headers.get('content-type') || '').includes('image/png')) {
+          bandPlotDataUrl = 'data:image/png;base64,' + Buffer.from(await imageResponse.arrayBuffer()).toString('base64');
+        }
+      } catch (_) {}
+      return json(res, 200, {record,bandData,bandError,recordUrl:root+'/aflowlib.json',bandsUrl,bandPlotUrl,bandPlotDataUrl});
     }
     return json(res, 400, {error:'Unknown action. Use elements, materials, or detail.'});
   } catch (error) {
