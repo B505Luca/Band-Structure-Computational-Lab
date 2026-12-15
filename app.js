@@ -47,15 +47,29 @@ $('pureAlOption').addEventListener('click',()=>{ $('aluminumVisuals').classList.
 $('compoundSearch').addEventListener('input',()=>{const q=$('compoundSearch').value.toLowerCase();document.querySelectorAll('#compoundPicker .compound-option').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q));});
 document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b===btn));['bands','structure','record'].forEach(t=>$(`${t}Tab`).classList.toggle('hidden',btn.dataset.tab!==t));}));
 function drawAluminumViews(){
- const a=4.049, corners=[],faces=[];
- for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1])corners.push([x*a/2,y*a/2,z*a/2]);
- const atoms=corners.concat([[0,0,0],[a/2,a/2,0],[a/2,0,a/2],[0,a/2,a/2], [0,0,a],[0,a,0],[a,0,0],[a,a,a],[a,a,0],[a,0,a],[0,a,a]]);
- const edges=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
- const lx=[],ly=[],lz=[];edges.forEach(([i,j])=>{lx.push(...corners[i],corners[j][0],null);ly.push(corners[i][1],corners[j][1],null);lz.push(corners[i][2],corners[j][2],null)});
- Plotly.newPlot('alCell3d',[{type:'scatter3d',mode:'lines',x:lx,y:ly,z:lz,line:{color:'#b7ef55',width:5},hoverinfo:'skip'},{type:'scatter3d',mode:'markers',x:atoms.map(p=>p[0]),y:atoms.map(p=>p[1]),z:atoms.map(p=>p[2]),marker:{size:8,color:'#79b9ff'},name:'Al'}],{margin:{l:0,r:0,t:0,b:0},paper_bgcolor:'#111821',scene:{aspectmode:'cube',xaxis:{title:'Å'},yaxis:{title:'Å'},zaxis:{title:'Å'}}},{responsive:true,displaylogo:false});
- const pts=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let k=0;k<3;k++){const v=[0,1,2];v.splice(i,1);v.splice(j>i?j-1:j,1);const p=[0,0,0];p[i]=0;p[j]=0;p[k]=0;const vec=[0,0,0];const ix=[0,1,2].filter(n=>n!==k);vec[k]=0;vec[ix[0]]=([-2,2][Math.floor(i/2)]||2);vec[ix[1]]=([-2,2][Math.floor(j/2)]||2);pts.push(vec)}
- const verts=[];for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1])verts.push([0,x,y],[x,0,y],[x,y,0]);
+ const a=4.049, h=a/2;
+ const corners=[];
+ for(const x of [-h,h])for(const y of [-h,h])for(const z of [-h,h])corners.push([x,y,z]);
+ const atoms=corners.concat([[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]]);
+ const edges=[];
+ for(let i=0;i<corners.length;i++)for(let j=i+1;j<corners.length;j++){
+  const diff=corners[i].filter((v,k)=>v!==corners[j][k]).length;
+  if(diff===1)edges.push([i,j]);
+ }
+ const lx=[],ly=[],lz=[];
+ edges.forEach(([i,j])=>{lx.push(corners[i][0],corners[j][0],null);ly.push(corners[i][1],corners[j][1],null);lz.push(corners[i][2],corners[j][2],null)});
+ Plotly.newPlot('alCell3d',[
+  {type:'scatter3d',mode:'lines',x:lx,y:ly,z:lz,line:{color:'#b7ef55',width:5},hoverinfo:'skip',name:'Cella convenzionale'},
+  {type:'scatter3d',mode:'markers',x:atoms.map(p=>p[0]),y:atoms.map(p=>p[1]),z:atoms.map(p=>p[2]),marker:{size:8,color:'#79b9ff'},name:'Al'}
+ ],{margin:{l:0,r:0,t:0,b:0},paper_bgcolor:'#111821',scene:{aspectmode:'cube',xaxis:{title:'x (Å)'},yaxis:{title:'y (Å)'},zaxis:{title:'z (Å)'}}},{responsive:true,displaylogo:false});
+ const verts=[];
+ for(let zero=0;zero<3;zero++)for(const p of [-1,1])for(const q of [-2,2]){
+  for(const swap of [false,true]){const v=[0,0,0],ix=[0,1,2].filter(i=>i!==zero);v[ix[0]]=swap?q:p;v[ix[1]]=swap?p:q;verts.push(v)}
+ }
  const uniq=[...new Map(verts.map(v=>[v.join(','),v])).values()];
- Plotly.newPlot('alBz3d',[{type:'mesh3d',x:uniq.map(v=>v[0]),y:uniq.map(v=>v[1]),z:uniq.map(v=>v[2]),alphahull:0,opacity:.65,color:'#7cae56',flatshading:true},{type:'scatter3d',mode:'markers',x:[0],y:[0],z:[0],marker:{size:4,color:'#fff'},name:'Γ'}],{margin:{l:0,r:0,t:0,b:0},paper_bgcolor:'#111821',scene:{aspectmode:'cube',xaxis:{title:'kx'},yaxis:{title:'ky'},zaxis:{title:'kz'}}},{responsive:true,displaylogo:false});
+ Plotly.newPlot('alBz3d',[
+  {type:'mesh3d',x:uniq.map(v=>v[0]),y:uniq.map(v=>v[1]),z:uniq.map(v=>v[2]),alphahull:0,opacity:.62,color:'#7cae56',flatshading:true,name:'1BZ'},
+  {type:'scatter3d',mode:'markers+text',x:[0],y:[0],z:[0],text:['Γ'],textposition:'top center',marker:{size:4,color:'#fff'},name:'Γ'}
+ ],{margin:{l:0,r:0,t:0,b:0},paper_bgcolor:'#111821',scene:{aspectmode:'cube',xaxis:{title:'kx (2π/a)'},yaxis:{title:'ky (2π/a)'},zaxis:{title:'kz (2π/a)'}}},{responsive:true,displaylogo:false});
 }
 renderTable();loadAvailability();
