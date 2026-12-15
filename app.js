@@ -241,7 +241,8 @@ function symmetricEigenvalues(matrix){
  return a.map((row,index)=>row[index]).sort((a,b)=>a-b);
 }
 function getModelParameter(id,fallback,min,max){
- const value=Number.parseFloat($(id).value);
+ const control=$(id);
+ const value=Number.parseFloat(control?control.value:NaN);
  return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;
 }
 function renderModelChart(id,curves,path,color){
