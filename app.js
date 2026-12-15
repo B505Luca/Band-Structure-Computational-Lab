@@ -54,7 +54,8 @@ async function loadAluminumBandData(){
   const record=result.record||{};
   $('dftRecordSummary').innerHTML=`Record AFLOW: <strong>${record.auid||'Al FCC'}</strong>. Metodo DFT: <strong>${(record.dft_type||[]).join(', ')||'non specificato'}</strong>. Percorso k: <strong>${(record.kpoints_bands_path||[]).join(' · ')||'non disponibile'}</strong>.`;
   if(result.bandData&&plotBands(result.bandData)){chart.dataset.loaded='true';}
-  else chart.innerHTML=`<div class="empty-state">${result.bandError||'Il file AFLOW è stato trovato, ma il formato non è ancora riconosciuto dal grafico.'}</div>`;
+  else if(result.bandPlotUrl){chart.innerHTML=`<figure class="aflow-band-figure"><img src="${escapeHtml(result.bandPlotUrl)}" alt="Bande DFT e densità degli stati dell'alluminio da AFLOW"><figcaption>Grafico DFT pubblicato nel record AFLOW LIB1 (bande e densità degli stati).</figcaption></figure>`;}
+  else chart.innerHTML=`<div class="empty-state">${result.bandError||'Grafico DFT non disponibile nel record AFLOW.'}</div>`;
  }catch(error){chart.innerHTML='<div class="empty-state">Non è stato possibile recuperare le bande AFLOW: '+escapeHtml(error.message)+'</div>';}
 }
 function drawAluminumViews(){
