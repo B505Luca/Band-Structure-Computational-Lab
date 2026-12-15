@@ -82,3 +82,13 @@ footer{border-color:var(--line);color:#71808e}footer a{color:#b5d987}
 .method-placeholders button{padding:10px;border:1px solid var(--line);border-radius:5px;background:#18222c;color:#93a1af}
 .band-workspace p{color:#93a1af;font-size:12px}
 @media(max-width:700px){.al-parameter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.lattice-parameter{display:block!important}
+.lattice-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.lattice-grid span{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;background:#111821;border:1px solid #263340;border-radius:4px}
+.lattice-grid i{font:italic 13px Georgia,serif;color:#b7ef55}
+.lattice-grid b{font:600 11px Manrope;color:#e8edf2}
+.density-parameter{display:flex;align-items:center;justify-content:space-between;margin-top:7px;padding:8px 9px;background:#111821;border-left:3px solid #b7ef55;border-radius:4px}
+.density-parameter span{font:8px 'DM Mono',monospace;letter-spacing:.1em;color:#aab6c2}
+.density-parameter strong{font:600 13px Manrope;color:#e8edf2}
+@media(max-width:620px){.lattice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
