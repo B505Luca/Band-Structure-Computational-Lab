@@ -50,7 +50,7 @@ function plotBandImage(source,target){
   const cropWidth=Math.round(img.naturalWidth*0.72);
   const canvas=document.createElement("canvas");canvas.width=cropWidth;canvas.height=img.naturalHeight;
   const context=canvas.getContext("2d");context.drawImage(img,0,0,cropWidth,img.naturalHeight,0,0,cropWidth,img.naturalHeight);
-  const bandOnly=canvas.toDataURL("image/png");
+  let bandOnly;try{bandOnly=canvas.toDataURL("image/png");}catch(_){bandOnly=source;}
   Plotly.newPlot(chart,[],{margin:{l:0,r:0,t:0,b:0},paper_bgcolor:"#0e151d",plot_bgcolor:"#0e151d",xaxis:{range:[0,1],visible:false,fixedrange:false},yaxis:{range:[0,1],visible:false,fixedrange:false},images:[{source:bandOnly,xref:"paper",yref:"paper",x:0,y:1,sizex:1,sizey:1,sizing:"stretch",layer:"below"}]},{responsive:true,displaylogo:false,scrollZoom:true,modeBarButtonsToRemove:["select2d","lasso2d"]});
  };
  img.onerror=()=>{chart.innerHTML='<div class="empty-state">Immagine delle bande AFLOW non disponibile.</div>';};
@@ -306,7 +306,7 @@ function updateTheoreticalBands(){
  renderBandModels(currentAlKPath||DEFAULT_FCC_KPATH,aluminumLatticeConstant,currentAlKPointsPerSegment);
 }
 $("updateBandModels").addEventListener("click",updateTheoreticalBands);
-["modelEffectiveMass","modelV111","modelV200"].forEach(id=>$(id).addEventListener("change",updateTheoreticalBands));
+["modelEffectiveMass","modelV111","modelV200"].forEach(id=>{const control=$(id);if(control)control.addEventListener("change",updateTheoreticalBands);});
 function drawAluminumViews(a=aluminumLatticeConstant){
  const h=a/2;
  const corners=[];
