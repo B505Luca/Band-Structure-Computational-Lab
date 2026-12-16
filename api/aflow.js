@@ -71,6 +71,21 @@ module.exports = async (req, res) => {
       } catch (_) {}
       return json(res, 200, {record,bandData,bandError,recordUrl:root+'/aflowlib.json',bandsUrl,bandPlotUrl,bandPlotDataUrl});
     }
+    if (action === 'rawbands') {
+      if (!aurl || typeof aurl !== 'string' || aurl.length > 2000) return json(res, 400, {error:'Missing AFLOW URL.'});
+      const clean = aurl.replace(/^aflowlib\.duke\.edu:/,'');
+      if (!clean.startsWith('AFLOWDATA/') || clean.includes('..')) return json(res, 400, {error:'Invalid AFLOW locator.'});
+      const root = 'https://aflowlib.duke.edu/' + clean.replace(/^\//,'').replace(/\/$/,'');
+      const parts = clean.split('/');
+      const file = parts.slice(-2).join('.') + '_bandsdata.json.xz';
+      try {
+        const response = await fetch(root + '/' + file);
+        const bytes = response.ok ? Buffer.from(await response.arrayBuffer()) : null;
+        return json(res, response.ok ? 200 : 404, {ok:response.ok,status:response.status,length:bytes?.length||0,base64:bytes?.toString('base64')||''});
+      } catch (error) {
+        return json(res, 502, {error:error.message || 'AFLOW band data fetch failed.'});
+      }
+    }
     return json(res, 400, {error:'Unknown action. Use elements, materials, or detail.'});
   } catch (error) {
     return json(res, 502, {error:error.message || 'AFLOW request failed.'});
