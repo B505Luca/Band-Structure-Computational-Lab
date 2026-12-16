@@ -75,7 +75,7 @@ function renderSiliconModels(rawPath,a,nkpts){
  const siTB={es:-5.2,ep:1.715,vss:-1.8,vsp:2.7,vpps:3.0,vppp:-0.75};
  ["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp"].forEach((id,i)=>{const vals=[siTB.es,siTB.ep,siTB.vss,siTB.vsp,siTB.vpps,siTB.vppp];if($(id))$(id).value=vals[i]});
  const arrays=[Array.from({length:nb},()=>[]),Array.from({length:nb},()=>[]),Array.from({length:8},()=>[]),Array.from({length:nb},()=>[])];
- let valence=[],conduction=[];
+ let valence=Array.from({length:4},()=>[]),conduction=Array.from({length:4},()=>[]);
  const facN={v3:-0.2241,v8:0.0551,v11:0},facP={v3:-0.2241,v8:0.0551,v11:0.0724};
  for(const pt of route.points){
   if(!pt.k){arrays.forEach(set=>set.forEach(b=>b.push([null,null])));continue}
@@ -85,10 +85,10 @@ function renderSiliconModels(rawPath,a,nkpts){
   const pp=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facP)).slice(0,nb).map(e=>[pt.x,e]);
   const tb=symmetricEigenvalues(siTightBindingHamiltonian(k,a,siTB)).slice(0,8).map(e=>[pt.x,e]);
   [el,nfe,tb,pp].forEach((set,m)=>set.forEach((v,i)=>arrays[m][i].push(v)));
-  valence.push(Math.max(nfe[3][1],pp[3][1],tb[3][1]));conduction.push(Math.min(nfe[4][1],pp[4][1],tb[4][1]));
+  [el,nfe,tb,pp].forEach((set,m)=>{valence[m].push(set[3][1]);conduction[m].push(set[4][1]);});
  }
- const mu=(Math.max(...valence)+Math.min(...conduction))/2;
- arrays.forEach((set,m)=>{const curves=set.map(b=>({x:b.map(p=>p[0]),y:b.map(p=>p[1]===null?null:p[1]-mu)}));renderModelChart(segments[m].id,curves,route,segments[m].color);});
+ const mu=valence.map((v,m)=>(Math.max(...v)+Math.min(...conduction[m]))/2);
+ arrays.forEach((set,m)=>{const curves=set.map(b=>({x:b.map(p=>p[0]),y:b.map(p=>p[1]===null?null:p[1]-mu[m])}));renderModelChart(segments[m].id,curves,route,segments[m].color);});
 }
 async function openSiliconPage(){
  const m=await fetch("/data/materials/si.json").then(r=>r.json()),s=m.structure,a=s.latticeConstantAngstrom;
