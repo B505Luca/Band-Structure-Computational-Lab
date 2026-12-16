@@ -77,11 +77,12 @@ module.exports = async (req, res) => {
       if (!clean.startsWith('AFLOWDATA/') || clean.includes('..')) return json(res, 400, {error:'Invalid AFLOW locator.'});
       const root = 'https://aflowlib.duke.edu/' + clean.replace(/^\//,'').replace(/\/$/,'');
       try {
-        const response = await fetch(root + '/edata.bands.out');
-        const text = response.ok ? await response.text() : '';
-        return json(res, response.ok ? 200 : 404, {ok:response.ok,status:response.status,contentType:response.headers.get('content-type'),length:text.length,text:text.slice(-16000)});
+        const name = clean.split('/').pop();
+        const response = await fetch(root + '/' + name + '_bandsdata.json.xz');
+        const bytes = response.ok ? Buffer.from(await response.arrayBuffer()) : null;
+        return json(res, response.ok ? 200 : 404, {ok:response.ok,status:response.status,contentType:response.headers.get('content-type'),length:bytes?.length||0,base64:bytes?.toString('base64')||''});
       } catch (error) {
-        return json(res, 502, {error:error.message || 'AFLOW band output fetch failed.'});
+        return json(res, 502, {error:error.message || 'AFLOW band data fetch failed.'});
       }
     }
     return json(res, 400, {error:'Unknown action. Use elements, materials, or detail.'});
