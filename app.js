@@ -294,7 +294,7 @@ async function openBerylliumPage(){
  cards[3].querySelector(".model-intro").textContent="Pseudopotenziale locale di Ashcroft a core vuoto, con valenza Z = 2 e base di onde piane.";
  cards[3].querySelector(".model-controls").style.display="";
  cards[3].querySelector(".model-controls").innerHTML='<div class="model-controls-heading"><div><div class="eyebrow">PARAMETRO DEL PSEUDOPOTENZIALE</div><p>Raggio del core vuoto di Ashcroft; Z = 2.</p></div></div><div class="model-inputs"><label>Raggio core rᶜ (a₀)<input id="beRc" type="number" step="0.05" min="0.2" max="2.5" value="'+m.rc+'"></label></div>';
- cards[3].querySelector(".model-caption").textContent="Il potenziale locale usa V(q) ∝ −Z cos(qrᶜ)/q²; il raggio iniziale è un valore didattico regolabile.";
+ let ppCaption=cards[3].querySelector(".model-caption");if(!ppCaption){ppCaption=document.createElement("p");ppCaption.className="model-caption";$("pseudoPotentialChart").after(ppCaption);}ppCaption.textContent="Il potenziale locale usa V(q) ∝ −Z cos(qrᶜ)/q²; il raggio iniziale è un valore didattico regolabile.";
  document.querySelectorAll(".tb-inputs input").forEach(input=>{input.disabled=true;});
  drawHcpViews(a,c,"Be");renderHcpModels(m);
  ["beElMass","beV1","beV2","beEs","beEp","beTpar","beTinter","beRc"].forEach(id=>$(id)?.addEventListener("input",()=>renderHcpModels(m)));
