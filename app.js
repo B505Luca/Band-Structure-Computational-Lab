@@ -36,22 +36,24 @@ async function loadAvailability(){
 function filterTable(){const q=$('elementSearch').value.trim().toLowerCase();document.querySelectorAll('.element').forEach(c=>{const hit=!q||c.dataset.symbol.toLowerCase().includes(q)||c.dataset.name.includes(q);c.classList.toggle('filtered',!hit)});}
 $('elementSearch').addEventListener('input',filterTable);
 function switchView(view){$('homeView').classList.toggle('active',view==='home');$('materialView').classList.toggle('active',view==='material');window.scrollTo({top:0,behavior:'smooth'})}
-function openSiliconPage(){
- const a=5.4673;aluminumLatticeConstant=a;currentAlKPath=DEFAULT_FCC_KPATH;currentAlKPointsPerSegment=20;
- $("materialSymbol").textContent="Si";$("materialName").textContent="Silicio";$("materialAtomicNumber").textContent="14";$("materialStamp").textContent="Si";
- $("materialValence").textContent="4 elettroni di valenza · [Ne] 3s² 3p²";$("materialValence").classList.remove("hidden");
+async function openSiliconPage(){
+ const m=await fetch("/data/materials/si.json").then(r=>r.json()),s=m.structure,a=s.latticeConstantAngstrom;
+ aluminumLatticeConstant=a;currentAlKPath=m.bandPath;currentAlKPointsPerSegment=m.pointsPerSegment;
+ $("materialSymbol").textContent=m.symbol;$("materialName").textContent=m.name;$("materialAtomicNumber").textContent=m.atomicNumber;$("materialStamp").textContent=m.symbol;
+ $("materialValence").textContent=m.valenceElectrons+" elettroni di valenza · "+m.electronConfiguration;$("materialValence").classList.remove("hidden");
  switchView("material");$("aluminumVisuals").classList.remove("hidden");
- document.querySelector("#aluminumVisuals article h2").textContent="Silicio · struttura diamante";
- document.querySelector("#aluminumVisuals article:nth-child(2) p").textContent="Reticolo reciproco BCC · prima zona di Brillouin";
+ document.querySelector("#aluminumVisuals article h2").textContent=m.name+" · struttura diamante";
+ document.querySelector("#aluminumVisuals article:nth-child(2) p").textContent="Reticolo reciproco "+m.reciprocal.bravais+" · "+m.reciprocal.zone;
  document.querySelector("#aluminumVisuals .lattice-parameter>span").textContent="GEOMETRIA RILASSATA · CELLA CONVENZIONALE";
- document.querySelector("#aluminumVisuals .lattice-grid").innerHTML="<span><i>a</i><b>5,467 Å</b></span><span><i>b</i><b>5,467 Å</b></span><span><i>c</i><b>5,467 Å</b></span><span><i>α</i><b>90°</b></span><span><i>β</i><b>90°</b></span><span><i>γ</i><b>90°</b></span>";
- document.querySelector(".al-summary>.eyebrow").textContent="AFLOW LIB1 · Si PURO";
- $("alParameters").innerHTML='<div class="property"><span>STRUTTURA CRISTALLINA</span><b>Diamante · FCC</b></div><div class="property"><span>GRUPPO SPAZIALE</span><b>Fd-3m (227)</b></div><div class="property"><span>DENSITÀ</span><b>2,28 g/cm³</b></div><div class="property"><span>PARAMETRO RETICOLARE CUBICO a</span><b>5,467 Å</b></div><div class="property"><span>GAP DFT AFLOW</span><b>0,61 eV</b></div>';
+ document.querySelector("#aluminumVisuals .lattice-grid").innerHTML="<span><i>a</i><b>"+a.toFixed(3).replace(".",",")+" Å</b></span><span><i>b</i><b>"+a.toFixed(3).replace(".",",")+" Å</b></span><span><i>c</i><b>"+a.toFixed(3).replace(".",",")+" Å</b></span><span><i>α</i><b>90°</b></span><span><i>β</i><b>90°</b></span><span><i>γ</i><b>90°</b></span>";
+ document.querySelector(".al-summary>.eyebrow").textContent=m.source+" · Si PURO";
+ $("alParameters").innerHTML='<div class="property"><span>STRUTTURA CRISTALLINA</span><b>'+m.structure.name+' · '+s.bravais+'</b></div><div class="property"><span>GRUPPO SPAZIALE</span><b>'+s.spaceGroup+' ('+s.spaceGroupNumber+')</b></div><div class="property"><span>DENSITÀ</span><b>'+s.densityGcm3.toFixed(2).replace(".",",")+' g/cm³</b></div><div class="property"><span>PARAMETRO RETICOLARE CUBICO a</span><b>'+a.toFixed(3).replace(".",",")+' Å</b></div><div class="property"><span>GAP DFT AFLOW</span><b>'+s.bandGapEv.toFixed(2).replace(".",",")+' eV</b></div>';
  document.querySelector(".band-workspace>.eyebrow").innerHTML="BAND STRUCTURE · Si PURO";
  $("dftRecordSummary").innerHTML="Bande DFT calcolate da AFLOWLIB, usate come confronto teorico con i metodi studiati a lezione. <span class='kpath-label'>Percorso dei punti ad alta simmetria:</span> Γ → X → W → K → Γ → L → U → W → L → K.";
- drawAluminumViews(a,"Si");renderBandModels(DEFAULT_FCC_KPATH,a,20);
- fetch("/data/si-aflow-bands.json").then(r=>r.json()).then(data=>{const route=buildFccBandPath(DEFAULT_FCC_KPATH,a,20),xs=route.points.filter(p=>p.k).map(p=>p.x);data.bands=data.bands.map(b=>b.map((p,i)=>[xs[i],p[1]]));data.xticks=route.ticks.map(t=>t.x);data.xlabels=route.ticks.map(t=>t.label);data.xrange=route.range;plotBands(data,"dftBandChart");}).catch(()=>{$("dftBandChart").innerHTML='<div class="empty-state">Dati DFT AFLOW non disponibili.</div>';});
+ drawAluminumViews(a,"Si");renderBandModels(m.bandPath,a,m.pointsPerSegment);
+ fetch(m.dftData).then(r=>r.json()).then(data=>{const route=buildFccBandPath(m.bandPath,a,m.pointsPerSegment),xs=route.points.filter(p=>p.k).map(p=>p.x);data.bands=data.bands.map(b=>b.map((p,i)=>[xs[i],p[1]]));data.xticks=route.ticks.map(t=>t.x);data.xlabels=route.ticks.map(t=>t.label);data.xrange=route.range;plotBands(data,"dftBandChart");}).catch(()=>{$("dftBandChart").innerHTML='<div class="empty-state">Dati DFT AFLOW non disponibili.</div>';});
 }
+
 async function selectElement(symbol,pure=false){if(symbol==="Si"){openSiliconPage();return;}if(symbol==='Al'&&!pure){document.querySelectorAll('.element').forEach(c=>c.classList.toggle('selected',c.dataset.symbol===symbol));$('compoundPicker').classList.remove('hidden');$('compoundPicker').scrollIntoView({behavior:'smooth',block:'nearest'});return;}$('compoundPicker').classList.add('hidden');const e=ELEMENTS.concat(LANTHANIDES,ACTINIDES).find(x=>x[0]===symbol);if(!e)return;currentElement=e;document.querySelectorAll('.element').forEach(c=>c.classList.toggle('selected',c.dataset.symbol===symbol));$('materialSymbol').textContent=e[0];$('materialName').textContent=e[1];$('materialAtomicNumber').textContent=e[2];$('materialStamp').textContent=e[0];$('structureList').innerHTML='<div class="empty-state"><span class="loader"></span> Ricerca strutture in AFLOW LIB1…</div>';$('structureCount').textContent='…';$('detailPlaceholder').classList.remove('hidden');$('detailContent').classList.add('hidden');switchView('material');try{const result=await api({action:'materials',element:symbol});currentMaterials=result.rows||[];$('structureCount').textContent=currentMaterials.length;$('structureList').innerHTML='';if(!currentMaterials.length){$('structureList').innerHTML='<div class="empty-state">Nessuna struttura unary trovata in LIB1 per questo elemento.</div>';return;}currentMaterials.forEach((m,i)=>{const b=document.createElement('button');b.className='structure-item';const formula=m.compound||symbol;const proto=m.aflow_prototype_label_relax||m.prototype||m.Pearson_symbol_relax||m.Bravais_lattice_relax||'Structure';b.innerHTML=`<strong>${escapeHtml(formula)}</strong><small>${escapeHtml(proto)} · ${m.spacegroup_relax?`SG ${m.spacegroup_relax}`:'space group n/d'}</small>`;b.addEventListener('click',()=>loadMaterial(m,b));$('structureList').appendChild(b)});if(currentMaterials.length===1)$('structureList').firstChild.click();}catch(err){$('structureList').innerHTML=`<div class="empty-state">Errore durante la richiesta AFLOW.<br>${escapeHtml(err.message)}</div>`;$('structureCount').textContent='0';}}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function setMetric(id,value){$(id).textContent=(value===undefined||value===null||value===''||value==='null')?'—':value}
@@ -382,7 +384,7 @@ function drawAluminumViews(a=aluminumLatticeConstant,material='Al'){
  const h=a/2;
  const corners=[];
  for(const x of [-h,h])for(const y of [-h,h])for(const z of [-h,h])corners.push([x,y,z]);
- const atoms=material==='Si'?[[0,0,0],[0,h,h],[h,0,h],[h,h,0],[h/2,h/2,h/2],[h/2,-h/2,-h/2],[-h/2,h/2,-h/2],[-h/2,-h/2,h/2]]:corners.concat([[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]]);
+ const atoms=material==='Si'?[[-h,-h,-h],[-h,h,h],[h,-h,h],[h,h,-h],[-h/2,-h/2,-h/2],[-h/2,h/2,h/2],[h/2,-h/2,h/2],[h/2,h/2,-h/2]]:corners.concat([[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]]);
  const edges=[];
  for(let i=0;i<corners.length;i++)for(let j=i+1;j<corners.length;j++){
   const diff=corners[i].filter((v,k)=>v!==corners[j][k]).length;
