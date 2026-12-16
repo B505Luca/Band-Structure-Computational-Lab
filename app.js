@@ -18,6 +18,7 @@ function restoreAlModelPresentation(){
  const cards=document.querySelectorAll(".band-model-card");
  cards[0].querySelector(".model-controls")?.remove();
  cards[0].querySelector("h3").textContent="Reticolo vuoto";
+ cards[0].querySelector(".model-caption").textContent="Bande di elettrone libero ripiegate nella prima zona di Brillouin dell’alluminio FCC; gli incroci restano degeneri.";
  cards[1].querySelector("h3").textContent="Elettrone quasi libero";
  cards[1].querySelector(".model-intro").textContent="Il modello NFE usa un potenziale periodico locale, limitato ai gusci FCC (111) e (200), con una base di 27 onde piane. I valori iniziali dei coefficienti per l’alluminio seguono il fitting di Ashcroft (Ashcroft, Philosophical Magazine 8 (1963)). Nell’approssimazione NFE si mantengono V111 e V200 e si pongono a zero gli altri coefficienti. I valori iniziali sono scelti per adattarsi al meglio alle bande DFT; puoi modificarli qui sotto.";
  cards[1].querySelectorAll(".model-intro")[1]?.remove();
@@ -30,6 +31,7 @@ function restoreAlModelPresentation(){
  cards[2].querySelector(".model-controls").innerHTML='<div class="model-inputs tb-inputs"><label for="tbEs">Energia onsite εₛ (eV)<input id="tbEs" type="number" step="0.1" value="-6.0"></label><label for="tbEp">Energia onsite εₚ (eV)<input id="tbEp" type="number" step="0.1" value="-2.0"></label><label for="tbVss">Vₛₛσ (eV)<input id="tbVss" type="number" step="0.05" value="-0.50"></label><label for="tbVsp">Vₛₚσ (eV)<input id="tbVsp" type="number" step="0.05" value="0.80"></label><label for="tbVpps">Vₚₚσ (eV)<input id="tbVpps" type="number" step="0.05" value="1.50"></label><label for="tbVppp">Vₚₚπ (eV)<input id="tbVppp" type="number" step="0.05" value="-0.40"></label></div>';
  cards[3].querySelector("h3").textContent="Pseudopotenziale";
  cards[3].querySelector(".model-intro").textContent="Pseudopotenziale locale Ashcroft: il parametro regolabile rc determina il raggio del core vuoto; i suoi coefficienti di Fourier costruiscono gli accoppiamenti tra onde piane. Il calcolo usa 27 onde piane e riferisce le bande al livello di Fermi stimato per tre elettroni di valenza per cella.";
+ clearBePseudoCaption();
  cards[3].querySelector(".model-controls").innerHTML='<label for="pseudoCoreRadius">Raggio del core r<sub>c</sub> (a₀)<input id="pseudoCoreRadius" type="number" min="0.5" max="2" step="0.01" value="1.16"></label>';
  $("updateBandModels").addEventListener("click",updateTheoreticalBands);
  ["modelEffectiveMass","modelV111","modelV200","tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp","pseudoCoreRadius"].forEach(id=>$(id).addEventListener("input",updateTheoreticalBands));
@@ -119,8 +121,8 @@ async function openSiliconPage(){
  $("materialSymbol").textContent=m.symbol;$("materialName").textContent=m.name;$("materialAtomicNumber").textContent=m.atomicNumber;$("materialStamp").textContent=m.symbol;
  $("materialValence").textContent=m.valenceElectrons+" elettroni di valenza · "+m.electronConfiguration;$("materialValence").classList.remove("hidden");
  switchView("material");$("aluminumVisuals").classList.remove("hidden");
- document.querySelector("#aluminumVisuals article h2").textContent=m.name+" · struttura diamante";
- document.querySelector("#aluminumVisuals article h2").textContent="Silicio · diamante (FCC + base di due atomi)";
+ clearLatticeCaption();clearBePseudoCaption();
+ document.querySelector("#aluminumVisuals article:first-child h2").textContent="Silicio · diamante (FCC + base di due atomi)";
  document.querySelector("#aluminumVisuals .lattice-parameter").insertAdjacentHTML("beforeend",'<small class="model-intro">Cella convenzionale FCC con base doppia: 8 atomi di Si.</small>');
  document.querySelector("#emptyLatticeChart").parentElement.querySelector(".model-caption").textContent="EL: elettroni liberi ripiegati nella zona di Brillouin del reticolo FCC. La base diatomica e il potenziale periodico sono trascurati.";
  const cards=document.querySelectorAll(".band-model-card");
@@ -168,10 +170,10 @@ const BERYLLIUM={
  a:2.264304,c:3.567774,density:1.88935,cOverA:1.57566,spaceGroup:"P6₃/mmc",spaceGroupNumber:194,
  auid:"aflow:d1a7f23f40ae06fc",aurl:"aflowlib.duke.edu:AFLOWDATA/LIB1_RAW/Be:PAW_PBE:06Sep2000/A3",
  source:"AFLOW LIB1 · PAW-PBE",mass:9.0121831,elMass:1,v1:-0.32,v2:0.10,es:-7.2,ep:-1.9,tpar:-0.62,tinter:0.42,rc:1.0,
- bandPath:["\\Gamma-M","M-K","K-\\Gamma","\\Gamma-A","A-L","L-H","H-A","L-M","K-H"]
+ bandPath:["\\Gamma-M","M-K","K-\\Gamma","\\Gamma-A","A-L","L-H","H-A"]
 };
 const HCP_KPOINTS={"Γ":[0,0,0],"M":[.5,0,0],"K":[1/3,1/3,0],"A":[0,0,.5],"L":[.5,0,.5],"H":[1/3,1/3,.5]};
-const HCP_SEGMENTS=[["Γ","M",false],["M","K",false],["K","Γ",false],["Γ","A",false],["A","L",false],["L","H",false],["H","A",false],["L","M",true],["K","H",true]];
+const HCP_SEGMENTS=[["Γ","M",false],["M","K",false],["K","Γ",false],["Γ","A",false],["A","L",false],["L","H",false],["H","A",false]];
 function hcpReciprocalVector(f,a,c){
  return [2*Math.PI*f[0]/a,(2*Math.PI*f[0]/Math.sqrt(3)+4*Math.PI*f[1]/Math.sqrt(3))/a,2*Math.PI*f[2]/c];
 }
@@ -257,7 +259,7 @@ function renderHcpModels(m){
  });
 }
 async function openBerylliumPage(){
- const m=BERYLLIUM,a=m.a,c=m.c;currentBandMaterial="Be";currentElement=ELEMENTS.find(e=>e[0]==="Be");aluminumLatticeConstant=a;
+ const m=BERYLLIUM,a=m.a,c=m.c;currentBandMaterial="Be";currentElement=ELEMENTS.find(e=>e[0]==="Be");aluminumLatticeConstant=a;clearBePseudoCaption();
  currentAlKPath=m.bandPath;currentAlKPointsPerSegment=128;
  $("materialSymbol").textContent="Be";$("materialName").textContent=m.name;$("materialAtomicNumber").textContent=String(m.atomicNumber);$("materialStamp").textContent="Be";
  $("materialValence").textContent="2 elettroni di valenza · "+m.configuration;$("materialValence").classList.remove("hidden");
@@ -265,13 +267,13 @@ async function openBerylliumPage(){
  document.querySelector("#aluminumVisuals article:first-child h2").textContent="Berillio · struttura HCP";
  document.querySelector("#aluminumVisuals article:nth-child(2) p").textContent="Reticolo reciproco esagonale · prima zona di Brillouin a prisma esagonale.";
  document.querySelector("#aluminumVisuals .lattice-parameter>span").textContent="GEOMETRIA RILASSATA · CELLA ESAGONALE HCP";
- document.querySelector("#aluminumVisuals .lattice-parameter small.model-intro")?.remove();
+ clearLatticeCaption();
  document.querySelector("#aluminumVisuals .lattice-grid").innerHTML='<span><i>a</i><b>'+a.toFixed(4).replace(".",",")+' Å</b></span><span><i>b</i><b>'+a.toFixed(4).replace(".",",")+' Å</b></span><span><i>c</i><b>'+c.toFixed(4).replace(".",",")+' Å</b></span><span><i>α</i><b>90°</b></span><span><i>β</i><b>90°</b></span><span><i>γ</i><b>120°</b></span>';
  document.querySelector("#aluminumVisuals .lattice-parameter").insertAdjacentHTML("beforeend",'<small class="model-intro">Cella HCP con base di due atomi · rapporto c/a = '+m.cOverA.toFixed(3).replace(".",",")+'.</small>');
  document.querySelector(".al-summary>.eyebrow").textContent=m.source+" · BERILLIO PURO";
  $("alParameters").innerHTML='<div class="property"><span>STRUTTURA CRISTALLINA</span><b>HCP · esagonale compatta (hP2)</b></div><div class="property"><span>GRUPPO SPAZIALE</span><b>'+m.spaceGroup+' ('+m.spaceGroupNumber+')</b></div><div class="property"><span>DENSITÀ AFLOW</span><b>'+m.density.toFixed(3).replace(".",",")+' g/cm³</b></div><div class="property"><span>PARAMETRI RETICOLARI</span><b>a = b = '+a.toFixed(4).replace(".",",")+' Å · c = '+c.toFixed(4).replace(".",",")+' Å</b></div><div class="property"><span>RAPPORTO c/a</span><b>'+m.cOverA.toFixed(5).replace(".",",")+'</b></div><div class="property"><span>ATOMI PER CELLA</span><b>2 · base HCP</b></div><div class="property"><span>MASSA EFFICACE INIZIALE m*/mₑ</span><b>1,00 · regolabile nel modello EL</b></div>';
  document.querySelector(".band-workspace>.eyebrow").textContent="BAND STRUCTURE · Be PURO";
- $("dftRecordSummary").innerHTML="Bande DFT AFLOWLIB per il berillio HCP, funzionale PAW-PBE; sono usate come confronto con i metodi studiati a lezione. <span class='kpath-label'>Percorso AFLOW:</span> Γ → M → K → Γ → A → L → H → A | L → M | K → H.";
+ $("dftRecordSummary").innerHTML="Bande DFT AFLOWLIB per il berillio HCP, funzionale PAW-PBE; sono usate come confronto con i metodi studiati a lezione. <span class='kpath-label'>Percorso AFLOW:</span> Γ → M → K → Γ → A → L → H → A.";
  const cards=document.querySelectorAll(".band-model-card");
  cards[0].querySelector(".model-caption").textContent="Elettroni liberi ripiegati nella zona di Brillouin HCP. La massa efficace è regolabile; il livello di Fermi deriva dalla densità elettronica.";
  cards[0].querySelector("h3").textContent="Reticolo vuoto · HCP";
@@ -301,9 +303,9 @@ async function openBerylliumPage(){
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento delle bande AFLOWLIB…</div>';
  try{
   const raw=await fetch("/data/be-aflow-bands.json").then(response=>{if(!response.ok)throw new Error("Archivio DFT AFLOW non disponibile.");return response.json();});
-  const route=buildHcpBandPath(a,c,Math.round(raw.n_kpoints/HCP_SEGMENTS.length)),points=route.points.filter(point=>point.k);
-  if(raw.bands.length!==points.length)throw new Error("Il numero di campioni DFT non coincide con il percorso AFLOW.");
-  const bands=Array.from({length:raw.n_bands},(_,band)=>raw.bands.map((row,index)=>[points[index].x,row[band]-raw.fermi_eV]));
+  const route=buildHcpBandPath(a,c,Math.round(raw.n_kpoints/9)),points=route.points.filter(point=>point.k),dftRows=raw.bands.slice(0,points.length);
+  if(dftRows.length!==points.length)throw new Error("I campioni DFT AFLOW non coprono il percorso fino ad A.");
+  const bands=Array.from({length:raw.n_bands},(_,band)=>dftRows.map((row,index)=>[points[index].x,row[band]-raw.fermi_eV]));
   if(!plotBands({bands,xticks:route.ticks.map(t=>t.x),xlabels:route.ticks.map(t=>t.label),xrange:route.range},"dftBandChart"))throw new Error("Dati di banda AFLOW non leggibili.");
  }catch(error){$("dftBandChart").innerHTML='<div class="empty-state">Bande AFLOW non disponibili: '+escapeHtml(error.message)+' · i modelli calcolati restano disponibili.</div>';}
 }
@@ -382,7 +384,7 @@ async function openAlkaliPage(symbol){
  currentBandMaterial=symbol;aluminumLatticeConstant=m.a;currentAlKPath=["\\Gamma-H","H-N","N-\\Gamma","\\Gamma-P","P-H","P-N"];currentAlKPointsPerSegment=20;
  $("materialSymbol").textContent=symbol;$("materialName").textContent=m.name;$("materialAtomicNumber").textContent=m.atomicNumber;$("materialStamp").textContent=symbol;
  $("materialValence").textContent=m.valence+" elettrone di valenza · "+m.configuration;$("materialValence").classList.remove("hidden");
- switchView("material");$("aluminumVisuals").classList.remove("hidden");
+ switchView("material");$("aluminumVisuals").classList.remove("hidden");clearLatticeCaption();clearBePseudoCaption();
  document.querySelector("#aluminumVisuals article:first-child h2").textContent=m.name+" · struttura BCC";
  document.querySelector("#aluminumVisuals article:nth-child(2) p").textContent="Reticolo reciproco FCC · prima zona di Brillouin a dodecaedro rombico.";
  document.querySelector("#aluminumVisuals .lattice-parameter>span").textContent="GEOMETRIA RILASSATA · CELLA CUBICA CONVENZIONALE";
@@ -474,6 +476,20 @@ function renderAluminumParameters(record,a){
   ["MASSA EFFICACE m*/mₑ","1,00"]
  ].map(([label,value])=>'<div class="property"><span>'+label+'</span><b>'+escapeHtml(value)+'</b></div>').join("");
 }
+
+function clearLatticeCaption(){
+ document.querySelectorAll("#aluminumVisuals .lattice-parameter small.model-intro").forEach(node=>node.remove());
+}
+function clearBePseudoCaption(){const chart=$("#pseudoPotentialChart");const caption=chart?.parentElement.querySelector(".model-caption");if(caption)caption.remove();}
+function renderAluminumCell(a){
+ clearLatticeCaption();
+ const visual=$("#aluminumVisuals");
+ visual.querySelector("article:first-child h2").textContent="Alluminio · struttura FCC";
+ visual.querySelector("article:nth-child(2) p").textContent="Reticolo reciproco BCC · prima zona di Brillouin a ottaedro troncato.";
+ visual.querySelector(".lattice-parameter>span").textContent="GEOMETRIA RILASSATA · CELLA CUBICA CONVENZIONALE";
+ visual.querySelector(".lattice-grid").innerHTML=["a","b","c"].map(k=>"<span><i>"+k+"</i><b>"+a.toFixed(3).replace(".",",")+" Å</b></span>").join("")+["α","β","γ"].map(k=>"<span><i>"+k+"</i><b>90°</b></span>").join("");
+}
+
 $("pureAlOption").addEventListener("click",async()=>{
  $("compoundPicker").classList.add("hidden");
  if(currentElement&&currentElement[0]==="Si"){openSiliconPage();return;}
@@ -482,12 +498,17 @@ $("pureAlOption").addEventListener("click",async()=>{
  const aluminum=ELEMENTS.find(element=>element[0]==="Al");
  if(aluminum){currentElement=aluminum;$("materialSymbol").textContent="Al";$("materialName").textContent="Alluminio";$("materialAtomicNumber").textContent="13";$("materialStamp").textContent="Al";}
  currentBandMaterial="Al";document.querySelector(".si-model-controls")?.remove();restoreAlModelPresentation();
- $("materialValence").classList.remove("hidden");
+ $("materialSymbol").textContent="Al";$("materialName").textContent="Alluminio";$("materialAtomicNumber").textContent="13";$("materialStamp").textContent="Al";
+ $("materialValence").textContent="3 elettroni di valenza · [Ne] 3s² 3p¹";$("materialValence").classList.remove("hidden");
+ document.querySelector(".al-summary>.eyebrow").textContent="AFLOW LIB1 · ALLUMINIO PURO";
+ document.querySelector(".band-workspace>.eyebrow").textContent="BAND STRUCTURE · Al PURO";
  switchView("material");
  $("aluminumVisuals").classList.remove("hidden");
- aluminumLatticeConstant=4.039048;
+ aluminumLatticeConstant=4.039048;renderAluminumCell(aluminumLatticeConstant);
  renderAluminumParameters(null,aluminumLatticeConstant);
- drawAluminumViews(aluminumLatticeConstant);
+ document.querySelector("#dftRecordSummary").textContent="Bande DFT AFLOWLIB per l’alluminio puro: caricamento del percorso ad alta simmetria…";
+ document.querySelector("#emptyLatticeChart").parentElement.querySelector(".model-caption").textContent="Elettroni liberi ripiegati nella zona di Brillouin BCC reciproca dell’alluminio."; 
+ drawAluminumViews(aluminumLatticeConstant,"Al");
  $("dftBandChart").innerHTML='<div class="empty-state">Caricamento delle bande DFT AFLOW\u2026</div>';
  renderBandModels(DEFAULT_FCC_KPATH,aluminumLatticeConstant,20);
  try{
@@ -495,6 +516,7 @@ $("pureAlOption").addEventListener("click",async()=>{
   const material=(data.rows||[]).find(x=>x.auid==="aflow:4a3a2db4b3bc141c")||(data.rows||[])[0];
   if(!material)throw new Error("Record AFLOW per l'alluminio non trovato.");
   aluminumLatticeConstant=aluminumConventionalLattice(material);
+  renderAluminumCell(aluminumLatticeConstant);
   renderAluminumParameters(material,aluminumLatticeConstant);
   drawAluminumViews(aluminumLatticeConstant);
   loadAluminumBandData(aluminumLatticeConstant);
@@ -513,8 +535,9 @@ async function loadAluminumBandData(a=aluminumLatticeConstant){
   const record=result.record||{};
   aluminumLatticeConstant=aluminumConventionalLattice(record);
   a=aluminumLatticeConstant;
+  renderAluminumCell(a);
   renderAluminumParameters(record,a);
-  drawAluminumViews(a);
+  drawAluminumViews(a,"Al");
   currentAlKPath=Array.isArray(record.kpoints_bands_path)?record.kpoints_bands_path:DEFAULT_FCC_KPATH;
   currentAlKPointsPerSegment=Number(record.kpoints_bands_nkpts)||20;
   const segments=parseFccKPath(currentAlKPath);
