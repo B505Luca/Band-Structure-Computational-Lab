@@ -62,13 +62,19 @@ function siPlaneWaveHamiltonian(k,a,factors,maxNorm2=8){
  return basis.map((g,i)=>basis.map((other,j)=>{
   const q=k.map((v,n)=>v+g[n]*2*Math.PI/a);
   if(i===j)return kin*q.reduce((s,v)=>s+v*v,0);
-  const d=g.map((v,n)=>v-other[n]),shell=d.reduce((s,v)=>s+v*v,0);
-  return form[shell]||0;
+  const d=g.map((v,n)=>v-other[n]),shell=d.reduce((s,v)=>s+v*v,0),value=form[shell]||0;
+  if(currentBandMaterial==="NaCl"){
+   const allowed=d.every(v=>Math.abs(v)%2===0)||d.every(v=>Math.abs(v)%2===1);
+   if(!allowed)return 0;
+   const unlikeIons=d.some(v=>Math.abs(v)%2===1);
+   return value*(unlikeIons?2:0.15);
+  }
+  return value;
  }));
 }
-function siTightBindingHamiltonian(k,a,p){
+function siTightBindingHamiltonian(k,a,p,ionicOffset=0){
  const h=Array.from({length:8},()=>Array(8).fill(0));
- for(const sub of [0,1]){h[sub*4][sub*4]=p.es;for(let i=1;i<4;i++)h[sub*4+i][sub*4+i]=p.ep;}
+ const ionicShift=Math.max(0,Number(ionicOffset)||0);for(const sub of [0,1]){const shift=currentBandMaterial==="NaCl"?(sub===0?-ionicShift/2:ionicShift/2):0;h[sub*4][sub*4]=p.es+shift;for(let i=1;i<4;i++)h[sub*4+i][sub*4+i]=p.ep+shift;}
  const bonds=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
  for(const b of bonds){
   const n=b.map(v=>v/Math.sqrt(3)),d=b.map(v=>v*a/4),phase=k.reduce((s,v,i)=>s+v*d[i],0),c=Math.cos(phase);
@@ -107,7 +113,7 @@ function renderSiliconModels(rawPath,a,nkpts,planeWaveCutoff=8){
   const el=q.map(v=>[pt.x,3.80998212/mass*v.reduce((s,x)=>s+x*x,0)]);
   const nfe=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facN,planeWaveCutoff)).slice(0,nb).map(e=>[pt.x,e]);
   const pp=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facP,planeWaveCutoff)).slice(0,nb).map(e=>[pt.x,e]);
-  const tb=symmetricEigenvalues(siTightBindingHamiltonian(k,a,siTB)).slice(0,8).map(e=>[pt.x,e]);
+  const tb=symmetricEigenvalues(siTightBindingHamiltonian(k,a,siTB,getModelParameter("naclIonicOffset",8,0,14))).slice(0,8).map(e=>[pt.x,e]);
   [el,nfe,tb,pp].forEach((set,m)=>set.forEach((v,i)=>arrays[m][i].push(v)));
   [el,nfe,tb,pp].forEach((set,m)=>{valence[m].push(set[3][1]);conduction[m].push(set[4][1]);});
  }
@@ -180,14 +186,14 @@ async function openNaClPage(){
  $("alParameters").innerHTML='<div class="property"><span>STRUTTURA CRISTALLINA</span><b>Rock salt · FCC con base Na/Cl (cF8)</b></div><div class="property"><span>GRUPPO SPAZIALE</span><b>Fm-3m (225)</b></div><div class="property"><span>DENSITÀ AFLOW</span><b>2,132 g/cm³</b></div><div class="property"><span>PARAMETRO RETICOLARE CUBICO a</span><b>5,668 Å</b></div><div class="property"><span>GAP DFT AFLOW</span><b>5,05 eV · diretto</b></div><div class="property"><span>ATOMI PER CELLA CONVENZIONALE</span><b>8 · 4 Na + 4 Cl</b></div><div class="property"><span>MASSA EFFICACE INIZIALE m*/mₑ</span><b>1,00 · regolabile</b></div>';
  $("dftRecordSummary").innerHTML='Bande DFT AFLOWLIB per il cloruro di sodio, calcolate con PAW-PBE; confronto teorico con i modelli studiati a lezione. <span class="kpath-label">Percorso AFLOW:</span> Γ → X → W → K → Γ → L → U → W → L → K.';
  const cards=document.querySelectorAll(".band-model-card");
- cards[0].querySelector(".model-caption").textContent="EL: bande cinetiche libere ripiegate nel percorso AFLOW del reticolo FCC.";
- cards[1].querySelector(".model-intro").textContent="NFE: onde piane accoppiate dal potenziale periodico efficace del cristallo ionico; coefficienti regolabili.";
- cards[2].querySelector("h3").textContent="Tight Binding · NaCl";cards[2].querySelector(".model-intro").textContent="Modello Slater–Koster ortogonale a primi vicini, usato come approssimazione didattica per i due sottoreticoli.";
- cards[3].querySelector("h3").textContent="Pseudopotenziale · NaCl";cards[3].querySelector(".model-intro").textContent="Pseudopotenziale locale in base di onde piane; raggio del core regolabile.";
+ cards[0].querySelector(".model-caption").textContent="Baseline a potenziale nullo: l’elettrone libero non apre un gap e non può descrivere da solo l’isolamento di NaCl.";
+ cards[1].querySelector(".model-intro").textContent="NFE ionico: il fattore di struttura Na/Cl seleziona gli accoppiamenti reciproci; V₁₁₁ e V₂₀₀ regolano il potenziale efficace e il gap.";
+ cards[2].querySelector("h3").textContent="Tight Binding · NaCl";cards[2].querySelector(".model-intro").textContent="Modello sp³ Slater–Koster FCC a primi vicini con separazione onsite tra i sottoreticoli ionici; il parametro Δ ionico apre il gap ed è regolabile.";cards[2].querySelector(".model-controls").insertAdjacentHTML("beforeend",'<label>Separazione onsite ionica Δ (eV)<input id="naclIonicOffset" type="number" step="0.5" min="0" max="14" value="8"></label>');
+ cards[3].querySelector("h3").textContent="Pseudopotenziale · NaCl";cards[3].querySelector(".model-intro").textContent="Pseudopotenziale ionico efficace in onde piane, con fattore di struttura Na/Cl; il raggio del core regola l’accoppiamento tra le onde.";
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento bande DFT AFLOW…</div>';
  await new Promise(resolve=>{let n=0;const wait=()=>window.Plotly?resolve():n++>80?resolve():setTimeout(wait,100);wait();});
  if(version!==materialPageVersion)return;
- renderSiliconModels(route,a,12,4);currentBandMaterial="NaCl";drawAluminumViews(a,"NaCl");
+ if($("modelV111"))$("modelV111").value="-0.18";if($("modelV200"))$("modelV200").value="0.04";renderSiliconModels(route,a,12,4);currentBandMaterial="NaCl";drawAluminumViews(a,"NaCl");
  try{
   const response=await fetch("/data/materials/nacl-bands.json");if(!response.ok)throw Error("Dati DFT AFLOW non raggiungibili");
   const data=await response.json();if(version!==materialPageVersion)return;
