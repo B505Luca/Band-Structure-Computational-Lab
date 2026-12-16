@@ -273,7 +273,7 @@ function renderTightBinding(route,a,parameters){
   const matrix=Array.from({length:4},()=>[0,0,0,0]);matrix[0][0]=es;for(let i=1;i<4;i++)matrix[i][i]=ep;
   const k=point.k;
   for(const R of bonds){
-   const n=R.map(v=>v*2),phase=k.reduce((s,v,i)=>s+v*R[i]*a,0),c=Math.cos(phase),sn=Math.sin(phase);
+   const n=R.map(v=>v*Math.SQRT2),phase=k.reduce((s,v,i)=>s+v*R[i]*a,0),c=Math.cos(phase),sn=Math.sin(phase);
    matrix[0][0]+=2*vss*c;
    for(let i=0;i<3;i++){const sp=-2*vsp*n[i]*sn;matrix[0][i+1]+=sp;matrix[i+1][0]+=sp;
     for(let j=0;j<3;j++){const pp=n[i]*n[j]*(vpps-vppp)+(i===j?vppp:0);matrix[i+1][j+1]+=2*pp*c;}
