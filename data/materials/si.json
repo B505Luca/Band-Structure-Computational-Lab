@@ -1,0 +1,40 @@
+{
+  "symbol": "Si",
+  "name": "Silicio",
+  "atomicNumber": 14,
+  "valenceElectrons": 4,
+  "electronConfiguration": "[Ne] 3s² 3p²",
+  "source": "AFLOW LIB1",
+  "auid": "aflow:48708a4622918820",
+  "aurl": "aflowlib.duke.edu:AFLOWDATA/ICSD_WEB/FCC/Si1_ICSD_652258",
+  "structure": {
+    "name": "Diamante",
+    "bravais": "FCC",
+    "pearson": "cF8",
+    "spaceGroup": "Fd-3m",
+    "spaceGroupNumber": 227,
+    "conventionalAtoms": 8,
+    "primitiveAtoms": 2,
+    "latticeConstantAngstrom": 5.4673,
+    "densityGcm3": 2.28293,
+    "bandGapEv": 0.61
+  },
+  "reciprocal": {
+    "bravais": "BCC",
+    "zone": "Wigner-Seitz BCC truncated octahedron"
+  },
+  "bandPath": [
+    "Γ-X",
+    "X-W",
+    "W-K",
+    "K-Γ",
+    "Γ-L",
+    "L-U",
+    "U-W",
+    "W-L",
+    "L-K"
+  ],
+  "pointsPerSegment": 20,
+  "dftData": "/data/si-aflow-bands.json",
+  "dftSourceUrl": "https://aflowlib.duke.edu/AFLOWDATA/ICSD_WEB/FCC/Si1_ICSD_652258/"
+}
