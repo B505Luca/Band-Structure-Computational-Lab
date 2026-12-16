@@ -73,11 +73,16 @@ module.exports = async (req, res) => {
     }
     if (action === 'rawbands') {
       if (!aurl || typeof aurl !== 'string' || aurl.length > 2000) return json(res, 400, {error:'Missing AFLOW URL.'});
-      const clean = aurl.replace(/^aflowlib\\.duke\\.edu:/,'');
+      const clean = aurl.replace(/^aflowlib\.duke\.edu:/,'');
       if (!clean.startsWith('AFLOWDATA/') || clean.includes('..')) return json(res, 400, {error:'Invalid AFLOW locator.'});
-      const root = 'https://aflowlib.duke.edu/' + clean.replace(/^\\//,'').replace(/\\/$/,'');
-      const response = await fetch(root + '/edata.bands.out');
-      return json(res, response.ok ? 200 : 404, {ok:response.ok,status:response.status,contentType:response.headers.get('content-type'),text:response.ok ? (await response.text()).slice(0,8000) : ''});
+      const root = 'https://aflowlib.duke.edu/' + clean.replace(/^\//,'').replace(/\/$/,'');
+      try {
+        const response = await fetch(root + '/edata.bands.out');
+        const text = response.ok ? await response.text() : '';
+        return json(res, response.ok ? 200 : 404, {ok:response.ok,status:response.status,contentType:response.headers.get('content-type'),text:text.slice(0,8000)});
+      } catch (error) {
+        return json(res, 502, {error:error.message || 'AFLOW band output fetch failed.'});
+      }
     }
     return json(res, 400, {error:'Unknown action. Use elements, materials, or detail.'});
   } catch (error) {
