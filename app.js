@@ -245,7 +245,7 @@ function getModelParameter(id,fallback,min,max){
  const value=Number.parseFloat(control?control.value:NaN);
  return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;
 }
-function renderModelChart(id,curves,path,color){
+function renderModelChart(id,curves,path,color,yTitle="E − E_F (eV)"){
  const traces=curves.map((curve,index)=>({
   x:curve.x,y:curve.y,type:"scatter",mode:"lines",
   name:"Banda "+(index+1),showlegend:false,
@@ -259,22 +259,32 @@ function renderModelChart(id,curves,path,color){
   paper_bgcolor:"#0e151d",plot_bgcolor:"#0e151d",
   font:{family:"DM Mono, monospace",size:9,color:"#a2afbb"},
   xaxis:{title:"Percorso k (\u00C5\u207B\u00B9)",range:path.range,tickmode:"array",tickvals:path.ticks.map(tick=>tick.x),ticktext:path.ticks.map(tick=>tick.label),gridcolor:"#253340",zeroline:false},
-  yaxis:{title:"E \u2212 E_F (eV)",range:[-10,10],dtick:5,gridcolor:"#253340",zeroline:false},
+  yaxis:{title:yTitle,range:[-10,10],dtick:5,gridcolor:"#253340",zeroline:false},
   showlegend:false,shapes
  },{responsive:true,displaylogo:false,scrollZoom:true});
 }
-function renderTightBinding(route,a,hopping){
- const t=Number.isFinite(hopping)?hopping:-0.35;
- const points=route.points;
- const curve={x:[],y:[]};
- for(const point of points){
-  if(!point.k){curve.x.push(null);curve.y.push(null);continue;}
-  const [kx,ky,kz]=point.k.map(k=>k*a/2);
-  const e=4*t*(Math.cos(kx)*Math.cos(ky)+Math.cos(ky)*Math.cos(kz)+Math.cos(kz)*Math.cos(kx));
-  curve.x.push(point.x);curve.y.push(e);
+function renderTightBinding(route,a,parameters){
+ const p=parameters||{};
+ const es=Number(p.es??-6),ep=Number(p.ep??-2),vss=Number(p.vss??-0.5),vsp=Number(p.vsp??0.8),vpps=Number(p.vpps??1.5),vppp=Number(p.vppp??-0.4);
+ const bonds=[[0,.5,.5],[0,.5,-.5],[.5,0,.5],[.5,0,-.5],[.5,.5,0],[.5,-.5,0]];
+ const bands=Array.from({length:4},()=>({x:[],y:[]}));
+ for(const point of route.points){
+  if(!point.k){for(const b of bands){b.x.push(null);b.y.push(null)}continue}
+  const matrix=Array.from({length:4},()=>[0,0,0,0]);matrix[0][0]=es;for(let i=1;i<4;i++)matrix[i][i]=ep;
+  const k=point.k;
+  for(const R of bonds){
+   const n=R.map(v=>v*2),phase=k.reduce((s,v,i)=>s+v*R[i]*a,0),c=Math.cos(phase),sn=Math.sin(phase);
+   matrix[0][0]+=2*vss*c;
+   for(let i=0;i<3;i++){const sp=-2*vsp*n[i]*sn;matrix[0][i+1]+=sp;matrix[i+1][0]+=sp;
+    for(let j=0;j<3;j++){const pp=n[i]*n[j]*(vpps-vppp)+(i===j?vppp:0);matrix[i+1][j+1]+=2*pp*c;}
+   }
+  }
+  const energies=symmetricEigenvalues(matrix);
+  for(let i=0;i<4;i++){bands[i].x.push(point.x);bands[i].y.push(energies[i]);}
  }
- renderModelChart("tightBindingChart",[curve],route,"#f0a36d");
+ renderModelChart("tightBindingChart",bands,route,"#f0a36d","E(k) (eV)");
 }
+
 function renderBandModels(rawPath,a,nkpts){
  if(typeof Plotly==="undefined")return;
  const massRatio=getModelParameter("modelEffectiveMass",1,0.5,2);
@@ -313,14 +323,14 @@ function renderBandModels(rawPath,a,nkpts){
  }
  renderModelChart("emptyLatticeChart",el,route,"#76d8d1");
  renderModelChart("nearlyFreeChart",nfe,route,"#b7ef55");
- renderTightBinding(route,a,Number.parseFloat($("tbHopping")?.value));
+ renderTightBinding(route,a,{es:Number.parseFloat($("tbEs")?.value),ep:Number.parseFloat($("tbEp")?.value),vss:Number.parseFloat($("tbVss")?.value),vsp:Number.parseFloat($("tbVsp")?.value),vpps:Number.parseFloat($("tbVpps")?.value),vppp:Number.parseFloat($("tbVppp")?.value)});
  $("modelEnergyReference").textContent="Reticolo AFLOW: a = "+a.toFixed(3).replace(".",",")+" \u00C5 \u00B7 E_F del gas libero = "+fermi.toFixed(2)+" eV \u00B7 percorso e "+Math.max(6,Math.min(80,Math.round(Number(nkpts)||20)))+" punti per tratto.";
 }
 function updateTheoreticalBands(){
  renderBandModels(currentAlKPath||DEFAULT_FCC_KPATH,aluminumLatticeConstant,currentAlKPointsPerSegment);
 }
 $("updateBandModels").addEventListener("click",updateTheoreticalBands);
-["modelEffectiveMass","modelV111","modelV200"].forEach(id=>{const control=$(id);if(control)control.addEventListener("change",updateTheoreticalBands);});$("tbHopping").addEventListener("change",updateTheoreticalBands);
+["modelEffectiveMass","modelV111","modelV200"].forEach(id=>{const control=$(id);if(control)control.addEventListener("change",updateTheoreticalBands);});["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp"].forEach(id=>$(id).addEventListener("change",updateTheoreticalBands));
 function drawAluminumViews(a=aluminumLatticeConstant){
  const h=a/2;
  const corners=[];
