@@ -144,3 +144,7 @@ footer{border-color:var(--line);color:#71808e}footer a{color:#b5d987}
 .valence-chip{display:inline-flex;align-items:center;margin-left:12px;padding:7px 10px;border:1px solid #435466;border-radius:999px;color:#b7ef55;font:500 10px 'DM Mono',monospace;letter-spacing:.04em;vertical-align:middle}
 .kpath-label{display:block;margin-top:8px;color:#93a1af;font:9px 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
 @media(max-width:620px){.band-workspace .dft-band-chart{height:300px}}
+
+.band-model-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1000px){.band-model-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.band-model-grid{grid-template-columns:1fr}}
