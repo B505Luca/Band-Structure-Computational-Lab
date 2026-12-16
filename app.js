@@ -42,7 +42,7 @@ function renderTable(){const root=$('periodicTable');root.innerHTML='';ELEMENTS.
 function normalizeRows(data){if(Array.isArray(data))return data;if(data&&typeof data==='object'){const vals=Object.values(data);return vals.filter(x=>x&&typeof x==='object'&&!Array.isArray(x));}return []}
 async function api(params){const url=new URL(API,location.origin);Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));const r=await fetch(url);const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||`HTTP ${r.status}`);return j}
 const SOLID_AT_ROOM_TEMPERATURE = new Set(['Li','Be','B','C','Na','Mg','Al','Si','P','S','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Tl','Pb','Bi','Po','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv']);
-const MATERIAL_PAGES = new Set(["Al","Si","Li","Na","Be"]);
+const MATERIAL_PAGES = new Set(["Al","Si","Li","Na","Be","C"]);
 async function loadAvailability(){
  document.querySelectorAll('.element').forEach(cell=>{
   const symbol=cell.dataset.symbol,available=MATERIAL_PAGES.has(symbol);
@@ -180,7 +180,7 @@ async function openDiamondPage(){
  document.querySelector("#aluminumVisuals .lattice-parameter").insertAdjacentHTML("beforeend",'<small class="model-intro">Cella convenzionale FCC con base del diamante: 8 atomi di C.</small>');
  document.querySelector(".al-summary>.eyebrow").textContent="AFLOW LIB1 · CARBONIO · DIAMANTE";
  document.querySelector(".band-workspace>.eyebrow").textContent="BAND STRUCTURE · C · DIAMANTE";
- $("alParameters").innerHTML='<div class="property"><span>STRUTTURA CRISTALLINA</span><b>Diamante · FCC con base doppia (cF8)</b></div><div class="property"><span>GRUPPO SPAZIALE</span><b>Fd-3m (227)</b></div><div class="property"><span>DENSITÀ AFLOW</span><b>3,514 g/cm³</b></div><div class="property"><span>PARAMETRO RETICOLARE CUBICO a</span><b>3,567 Å</b></div><div class="property"><span>GAP DFT AFLOW</span><b>4,19 eV · indiretto</b></div><div class="property"><span>ATomi PER CELLA CONVENZIONALE</span><b>8 · base del diamante</b></div><div class="property"><span>MASSA EFFICACE INIZIALE m*/mₑ</span><b>1,00 · regolabile nei modelli</b></div>';
+ $("alParameters").innerHTML='<div class="property"><span>STRUTTURA CRISTALLINA</span><b>Diamante · FCC con base doppia (cF8)</b></div><div class="property"><span>GRUPPO SPAZIALE</span><b>Fd-3m (227)</b></div><div class="property"><span>DENSITÀ AFLOW</span><b>3,514 g/cm³</b></div><div class="property"><span>PARAMETRO RETICOLARE CUBICO a</span><b>3,567 Å</b></div><div class="property"><span>GAP DFT AFLOW</span><b>4,19 eV · indiretto</b></div><div class="property"><span>ATOMI PER CELLA CONVENZIONALE</span><b>8 · base del diamante</b></div><div class="property"><span>MASSA EFFICACE INIZIALE m*/mₑ</span><b>1,00 · regolabile nei modelli</b></div>';
  $("dftRecordSummary").innerHTML="Bande DFT AFLOWLIB per il diamante, calcolate con GGA; confronto teorico con i modelli studiati a lezione. <span class='kpath-label'>Percorso AFLOW:</span> Γ → X → W → K → Γ → L → U → W → L → K.";
  const cards=document.querySelectorAll(".band-model-card");
  cards[0].querySelector(".model-caption").textContent="Reticolo vuoto FCC: bande paraboliche ripiegate nella zona di Brillouin del diamante.";
