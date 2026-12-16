@@ -152,3 +152,6 @@ footer{border-color:var(--line);color:#71808e}footer a{color:#b5d987}
 /* Preserve EL and NFE side by side; place TB on the next row. */
 .band-model-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:620px){.band-model-grid{grid-template-columns:1fr}}
+
+/* Each band model occupies its own full-width row. */
+.band-model-grid{grid-template-columns:minmax(0,1fr)}
