@@ -378,11 +378,11 @@ function updateTheoreticalBands(){
 }
 $("updateBandModels").addEventListener("click",updateTheoreticalBands);
 ["modelEffectiveMass","modelV111","modelV200"].forEach(id=>{const control=$(id);if(control)control.addEventListener("change",updateTheoreticalBands);});["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp","pseudoCoreRadius"].forEach(id=>$(id).addEventListener("change",updateTheoreticalBands));
-function drawAluminumViews(a=aluminumLatticeConstant){
+function drawAluminumViews(a=aluminumLatticeConstant,material='Al'){
  const h=a/2;
  const corners=[];
  for(const x of [-h,h])for(const y of [-h,h])for(const z of [-h,h])corners.push([x,y,z]);
- const atoms=corners.concat([[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]]);
+ const atoms=material==='Si'?[[0,0,0],[0,h,h],[h,0,h],[h,h,0],[h/2,h/2,h/2],[h/2,-h/2,-h/2],[-h/2,h/2,-h/2],[-h/2,-h/2,h/2]]:corners.concat([[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]]);
  const edges=[];
  for(let i=0;i<corners.length;i++)for(let j=i+1;j<corners.length;j++){
   const diff=corners[i].filter((v,k)=>v!==corners[j][k]).length;
@@ -392,7 +392,7 @@ function drawAluminumViews(a=aluminumLatticeConstant){
  edges.forEach(([i,j])=>{lx.push(corners[i][0],corners[j][0],null);ly.push(corners[i][1],corners[j][1],null);lz.push(corners[i][2],corners[j][2],null)});
  Plotly.newPlot('alCell3d',[
   {type:'scatter3d',mode:'lines',x:lx,y:ly,z:lz,line:{color:'#b7ef55',width:5},hoverinfo:'skip',name:'Cella convenzionale'},
-  {type:'scatter3d',mode:'markers',x:atoms.map(p=>p[0]),y:atoms.map(p=>p[1]),z:atoms.map(p=>p[2]),marker:{size:8,color:'#79b9ff'},name:'Al'}
+  {type:'scatter3d',mode:'markers',x:atoms.map(p=>p[0]),y:atoms.map(p=>p[1]),z:atoms.map(p=>p[2]),marker:{size:8,color:'#79b9ff'},name:material}
  ],{margin:{l:0,r:0,t:0,b:0},paper_bgcolor:'#111821',scene:{aspectmode:'cube',xaxis:{title:'x (Å)'},yaxis:{title:'y (Å)'},zaxis:{title:'z (Å)'}}},{responsive:true,displaylogo:false});
  const verts=[];
  for(let zero=0;zero<3;zero++)for(const p of [-1,1])for(const q of [-2,2]){
