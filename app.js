@@ -135,6 +135,9 @@ async function loadAluminumBandData(a=aluminumLatticeConstant){
   if(result.bandData&&plotBands(result.bandData,"dftBandChart")){chart.dataset.loaded="true";}
   else {
    const aflowBands=await fetch('/data/al-aflow-bands.json').then(response=>{if(!response.ok)throw new Error('Dati AFLOW non disponibili');return response.json();});
+   aflowBands.bands=aflowBands.bands.map(band=>band.filter(point=>point[0]<=9));
+   aflowBands.xticks=aflowBands.xticks.filter(tick=>tick<=9);
+   aflowBands.xlabels=aflowBands.xlabels.slice(0,10);
    if(plotBands(aflowBands,"dftBandChart")){chart.dataset.loaded="true";}
    else if(result.bandPlotDataUrl||result.bandPlotUrl){plotBandImage(result.bandPlotDataUrl||result.bandPlotUrl,"dftBandChart");}
    else chart.innerHTML='<div class="empty-state">'+escapeHtml(result.bandError||"Grafico DFT non disponibile nel record AFLOW.")+'</div>';
@@ -163,7 +166,9 @@ function parseFccKPath(rawPath){
   const parts=String(segment).replace(/\\/g,"").trim().split(/\s*-\s*/);
   return parts.length===2?[normalizeKPointLabel(parts[0]),normalizeKPointLabel(parts[1])]:null;
  }).filter(pair=>pair&&FCC_KPOINTS[pair[0]]&&FCC_KPOINTS[pair[1]]);
- return parsed.length?parsed:DEFAULT_FCC_KPATH.map(segment=>{
+ const lastK=parsed.findLastIndex(pair=>pair[1]==="K");
+ const truncated=lastK>=0?parsed.slice(0,lastK+1):parsed;
+ return truncated.length?truncated:DEFAULT_FCC_KPATH.map(segment=>{
   const parts=segment.replace(/\\/g,"").split("-");
   return [normalizeKPointLabel(parts[0]),normalizeKPointLabel(parts[1])];
  });
