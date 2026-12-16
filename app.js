@@ -102,7 +102,7 @@ async function openSiliconPage(){
  document.querySelector("#emptyLatticeChart").parentElement.querySelector(".model-caption").textContent="EL: elettroni liberi ripiegati nella zona di Brillouin del reticolo FCC. La base diatomica e il potenziale periodico sono trascurati.";
  const cards=document.querySelectorAll(".band-model-card");
  cards[1].querySelector(".model-intro").textContent="NFE: onde piane accoppiate dal potenziale periodico del diamante. I primi form factor empirici del silicio sono V3 = −0,2241 Ry e V8 = 0,0551 Ry.";
- cards[1].querySelector(".model-caption").textContent="Il modello usa i form factor V3 e V8; gli altri sono posti a zero. È un’approssimazione didattica, non un fit ai dati DFT.";
+ cards[1].querySelector(".model-intro").insertAdjacentHTML("afterend",'<p class="model-intro">Il modello usa i form factor V3 e V8; gli altri sono posti a zero. È un’approssimazione didattica, non un fit ai dati DFT.</p>');
  cards[2].querySelector(".model-intro").textContent="Tight Binding sp³ Slater–Koster a primi vicini, con due sottoreticoli A e B e otto bande: quattro orbitali s, px, py, pz per atomo.";
  cards[2].querySelector(".model-caption").textContent="Parametri iniziali empirici per il silicio (sp³ ortogonale): onsite s = −5,20 eV, p = 1,715 eV; hopping s-s = −1,80, s-p = 2,70, p-p σ = 3,00 e p-p π = −0,75 eV. Valori indicativi, da rifinire.";
  cards[3].querySelector("h3").textContent="Pseudopotenziale empirico · Si";
