@@ -480,10 +480,10 @@ function renderAluminumParameters(record,a){
 function clearLatticeCaption(){
  document.querySelectorAll("#aluminumVisuals .lattice-parameter small.model-intro").forEach(node=>node.remove());
 }
-function clearBePseudoCaption(){const chart=$("#pseudoPotentialChart");const caption=chart?.parentElement.querySelector(".model-caption");if(caption)caption.remove();}
+function clearBePseudoCaption(){const chart=$("pseudoPotentialChart");const caption=chart?.parentElement.querySelector(".model-caption");if(caption)caption.remove();}
 function renderAluminumCell(a){
  clearLatticeCaption();
- const visual=$("#aluminumVisuals");
+ const visual=$("aluminumVisuals");
  visual.querySelector("article:first-child h2").textContent="Alluminio · struttura FCC";
  visual.querySelector("article:nth-child(2) p").textContent="Reticolo reciproco BCC · prima zona di Brillouin a ottaedro troncato.";
  visual.querySelector(".lattice-parameter>span").textContent="GEOMETRIA RILASSATA · CELLA CUBICA CONVENZIONALE";
