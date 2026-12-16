@@ -198,7 +198,8 @@ async function openDiamondPage(){
  try{
   await new Promise((resolve,reject)=>{let attempts=0;const start=()=>{if(window.Plotly){resolve();return;}if(attempts++>80){reject(new Error("Libreria dei grafici non caricata"));return;}setTimeout(start,100);};start();});
   drawAluminumViews(a,"C");
-  renderBandModels(currentAlKPath,a,20);currentBandMaterial="C";
+  const carbonTb=[-17.52,-8.97,-6.77,5.58,5.04,-1.52];["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp"].forEach((id,i)=>{if($(id))$(id).value=carbonTb[i];});
+  renderSiliconModels(currentAlKPath,a,8);currentBandMaterial="C";
  }catch(modelError){console.error("Diamond chart initialization failed",modelError);["alCell3d","alBz3d","emptyLatticeChart","nearlyFreeChart","tightBindingChart","pseudoPotentialChart"].forEach(id=>{const chart=$(id);if(chart)chart.innerHTML='<div class="empty-state">Grafico non disponibile: '+escapeHtml(modelError.message)+'</div>';});}
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento bande DFT AFLOW del diamante…</div>';
  try{
