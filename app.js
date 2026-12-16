@@ -75,7 +75,7 @@ function siPlaneWaveHamiltonian(k,a,factors,maxNorm2=8){
 function siTightBindingHamiltonian(k,a,p,ionicOffset=0){
  const h=Array.from({length:8},()=>Array(8).fill(0));
  const ionicShift=Math.max(0,Number(ionicOffset)||0);for(const sub of [0,1]){const shift=currentBandMaterial==="NaCl"?(sub===0?-ionicShift/2:ionicShift/2):0;h[sub*4][sub*4]=p.es+shift;for(let i=1;i<4;i++)h[sub*4+i][sub*4+i]=p.ep+shift;}
- const bonds=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
+ const bonds=currentBandMaterial==="NaCl"?[[2,0,0],[-2,0,0],[0,2,0],[0,-2,0],[0,0,2],[0,0,-2]]:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
  for(const b of bonds){
   const n=b.map(v=>v/Math.sqrt(3)),d=b.map(v=>v*a/4),phase=k.reduce((s,v,i)=>s+v*d[i],0),c=Math.cos(phase);
   h[0][4]+=p.vss*c;h[4][0]=h[0][4];
