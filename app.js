@@ -887,7 +887,7 @@ function drawAluminumViews(a=aluminumLatticeConstant,material='Al'){
  const h=a/2;
  const corners=[];
  for(const x of [-h,h])for(const y of [-h,h])for(const z of [-h,h])corners.push([x,y,z]);
- const faces=[[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]],edgeCenters=[[h,h,0],[h,-h,0],[-h,h,0],[-h,-h,0],[h,0,h],[h,0,-h],[-h,0,h],[-h,0,-h],[0,h,h],[0,h,-h],[0,-h,h],[0,-h,-h]];const atoms=material==="NaCl"?corners.concat(faces,edges,[ [0,0,0] ]):["Si","C"].includes(material)?[[-h,-h,-h],[-h,h,h],[h,-h,h],[h,h,-h],[-h/2,-h/2,-h/2],[-h/2,h/2,h/2],[h/2,-h/2,h/2],[h/2,h/2,-h/2]]:corners.concat([[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]]);
+ const faces=[[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]],edgeCenters=[[h,h,0],[h,-h,0],[-h,h,0],[-h,-h,0],[h,0,h],[h,0,-h],[-h,0,h],[-h,0,-h],[0,h,h],[0,h,-h],[0,-h,h],[0,-h,-h]];const atoms=material==="NaCl"?corners.concat(faces,edgeCenters,[[0,0,0]]):["Si","C"].includes(material)?[[-h,-h,-h],[-h,h,h],[h,-h,h],[h,h,-h],[-h/2,-h/2,-h/2],[-h/2,h/2,h/2],[h/2,-h/2,h/2],[h/2,h/2,-h/2]]:corners.concat([[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]]);
  const edges=[];
  for(let i=0;i<corners.length;i++)for(let j=i+1;j<corners.length;j++){
   const diff=corners[i].filter((v,k)=>v!==corners[j][k]).length;
