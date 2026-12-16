@@ -16,21 +16,23 @@ const API = '/api/aflow';
 
 function restoreAlModelPresentation(){
  const cards=document.querySelectorAll(".band-model-card");
+ cards[0].querySelector(".model-controls")?.remove();
+ cards[0].querySelector("h3").textContent="Reticolo vuoto";
+ cards[1].querySelector("h3").textContent="Elettrone quasi libero";
  cards[1].querySelector(".model-intro").textContent="Il modello NFE usa un potenziale periodico locale, limitato ai gusci FCC (111) e (200), con una base di 27 onde piane. I valori iniziali dei coefficienti per l’alluminio seguono il fitting di Ashcroft (Ashcroft, Philosophical Magazine 8 (1963)). Nell’approssimazione NFE si mantengono V111 e V200 e si pongono a zero gli altri coefficienti. I valori iniziali sono scelti per adattarsi al meglio alle bande DFT; puoi modificarli qui sotto.";
  cards[1].querySelectorAll(".model-intro")[1]?.remove();
- cards[1].querySelector(".model-controls-heading .eyebrow").textContent="PARAMETRI DEI MODELLI";
- cards[1].querySelector(".model-controls-heading p").textContent="Il reticolo e il percorso k vengono letti dallo stesso record AFLOW usato per il confronto DFT.";
- const priorNfe=cards[1].dataset.siInitialized?[$("modelV111").value,$("modelV200").value]:["-0.2241","0.0551"];
- cards[1].querySelector('label[for="modelV111"]').innerHTML='Fattore V<sub>111</sub> (eV)<input id="modelV111" type="number" min="-2" max="2" step="0.01" value="0.2435">';
- cards[1].querySelector('label[for="modelV200"]').innerHTML='Fattore V<sub>200</sub> (eV)<input id="modelV200" type="number" min="-2" max="2" step="0.01" value="0.7646">';
+ cards[1].querySelector(".model-controls").innerHTML='<div class="model-controls-heading"><div><div class="eyebrow">PARAMETRI DEI MODELLI</div><p>Il reticolo e il percorso k vengono letti dallo stesso record AFLOW usato per il confronto DFT.</p></div><button id="updateBandModels" type="button">Aggiorna grafici</button></div><div class="model-inputs"><label for="modelEffectiveMass">Massa efficace m<sup>*</sup>/m<sub>e</sub><input id="modelEffectiveMass" type="number" min="0.5" max="2" step="0.05" value="1.00"></label><label for="modelV111">Fattore V<sub>111</sub> (eV)<input id="modelV111" type="number" min="-2" max="2" step="0.01" value="0.2435"></label><label for="modelV200">Fattore V<sub>200</sub> (eV)<input id="modelV200" type="number" min="-2" max="2" step="0.01" value="0.7646"></label></div><p id="modelEnergyReference" class="model-energy-reference">Calcolo delle bande in corso…</p>';
+ cards[1].querySelector(".model-caption").textContent="La matrice delle onde piane apre gap ai piani di Bragg. Per Al si usano i fattori empirici V111 e V200, modificabili in questo riquadro.";
  cards[2].querySelector("h3").textContent="Tight Binding FCC";
  cards[2].querySelector(".model-intro").textContent="Per i calcoli computazionali è stato utilizzato il modello sp³ Slater–Koster ortogonale FCC a primi vicini. Gli onsite e gli integrali di hopping sono regolabili.";
+ cards[2].querySelectorAll("p")[1].innerHTML="Hamiltoniana Slater–Koster sp³ FCC: onsite εₛ, εₚ e integrali Vₛₛσ, Vₛₚσ, Vₚₚσ, Vₚₚπ";
  cards[2].querySelector(".model-caption").textContent="Per i calcoli computazionali è stato utilizzato il modello sp³ Slater–Koster ortogonale FCC a primi vicini. Gli onsite e gli integrali di hopping sono regolabili.";
+ cards[2].querySelector(".model-controls").innerHTML='<div class="model-inputs tb-inputs"><label for="tbEs">Energia onsite εₛ (eV)<input id="tbEs" type="number" step="0.1" value="-6.0"></label><label for="tbEp">Energia onsite εₚ (eV)<input id="tbEp" type="number" step="0.1" value="-2.0"></label><label for="tbVss">Vₛₛσ (eV)<input id="tbVss" type="number" step="0.05" value="-0.50"></label><label for="tbVsp">Vₛₚσ (eV)<input id="tbVsp" type="number" step="0.05" value="0.80"></label><label for="tbVpps">Vₚₚσ (eV)<input id="tbVpps" type="number" step="0.05" value="1.50"></label><label for="tbVppp">Vₚₚπ (eV)<input id="tbVppp" type="number" step="0.05" value="-0.40"></label></div>';
  cards[3].querySelector("h3").textContent="Pseudopotenziale";
  cards[3].querySelector(".model-intro").textContent="Pseudopotenziale locale Ashcroft: il parametro regolabile rc determina il raggio del core vuoto; i suoi coefficienti di Fourier costruiscono gli accoppiamenti tra onde piane. Il calcolo usa 27 onde piane e riferisce le bande al livello di Fermi stimato per tre elettroni di valenza per cella.";
- const priorPP=cards[3].dataset.siInitialized?[$("siPPV3")?.value,$("siPPV8")?.value,$("siPPV11")?.value]:["-0.2241","0.0551","0.0724"];
  cards[3].querySelector(".model-controls").innerHTML='<label for="pseudoCoreRadius">Raggio del core r<sub>c</sub> (a₀)<input id="pseudoCoreRadius" type="number" min="0.5" max="2" step="0.01" value="1.16"></label>';
- ["modelV111","modelV200","pseudoCoreRadius"].forEach(id=>$(id).addEventListener("change",updateTheoreticalBands));
+ $("updateBandModels").addEventListener("click",updateTheoreticalBands);
+ ["modelEffectiveMass","modelV111","modelV200","tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp","pseudoCoreRadius"].forEach(id=>$(id).addEventListener("input",updateTheoreticalBands));
 }
 function showToast(message){const t=$('toast');t.textContent=message;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
 function makeCell(e,rowOverride,colOverride){const [symbol,name,z,col,row]=e;const cell=document.createElement('button');cell.className='element';cell.style.gridColumn=colOverride||col;cell.style.gridRow=rowOverride||row;cell.dataset.symbol=symbol;cell.dataset.name=name.toLowerCase();cell.innerHTML=`<span class="number">${z}</span><span class="symbol">${symbol}</span><span class="name">${name}</span><span class="tiny-count"></span>`;cell.disabled=true;cell.title=`${name} (${symbol}) — verifica disponibilità AFLOW`;cell.addEventListener('click',()=>selectElement(symbol));return cell}
@@ -165,11 +167,12 @@ const ALKALI_MATERIALS={
  Na:{name:"Sodio",atomicNumber:11,valence:1,configuration:"[Ne] 3s¹",a:4.114,density:1.0957,auid:"aflow:c52f53a9f8277dbc",aurl:"aflowlib.duke.edu:AFLOWDATA/ICSD_WEB/BCC/Na1_ICSD_644903",source:"AFLOW LIB1",mass:22.9898,rc:1.85,v2:.24,v4:.09,hopping:-.92}
 };
 function buildBccBandPath(a,nkpts=20){
- const seq=[["Γ","H"],["H","N"],["N","Γ"],["Γ","P"],["P","H"],["H","P"],["P","N"]];
- const count=Math.max(6,Math.min(80,Number(nkpts)||20)),scale=2*Math.PI/a,points=[],ticks=[],separators=[];
+ const seq=[["Γ","H"],["H","N"],["N","Γ"],["Γ","P"],["P","H"],["P","N"]];
+ const count=Math.max(6,Math.min(80,Number(nkpts)||20)),scale=2*Math.PI/a,gap=.16*scale,points=[],ticks=[],separators=[];
  let distance=0,last="";
- const add=(label,x)=>{if(!ticks.length||ticks[ticks.length-1].label!==label)ticks.push({label,x})};
- seq.forEach(([start,end],si)=>{if(start!==last&&last){points.push({x:null,k:null});separators.push(distance);}
+ const add=(label,x)=>{if(!ticks.length||ticks[ticks.length-1].label!==label||Math.abs(ticks[ticks.length-1].x-x)>1e-8)ticks.push({label,x})};
+ seq.forEach(([start,end])=>{
+  if(last&&start!==last){distance+=gap;points.push({x:null,k:null});separators.push(distance-gap/2);}
   add(start,distance);const p=BCC_KPOINTS[start],q=BCC_KPOINTS[end],delta=q.map((v,i)=>v-p[i]),length=Math.hypot(...delta)*scale;
   for(let n=0;n<count;n++){const t=n/(count-1);points.push({x:distance+t*length,k:p.map((v,i)=>(v+delta[i]*t)*scale)});}
   distance+=length;add(end,distance);last=end;
@@ -230,7 +233,7 @@ function renderBccModels(m){
 }
 async function openAlkaliPage(symbol){
  const m=ALKALI_MATERIALS[symbol];if(!m)return;
- currentBandMaterial=symbol;aluminumLatticeConstant=m.a;currentAlKPath=["\\Gamma-H","H-N","N-\\Gamma","\\Gamma-P","P-H","H-P","P-N"];currentAlKPointsPerSegment=20;
+ currentBandMaterial=symbol;aluminumLatticeConstant=m.a;currentAlKPath=["\\Gamma-H","H-N","N-\\Gamma","\\Gamma-P","P-H","P-N"];currentAlKPointsPerSegment=20;
  $("materialSymbol").textContent=symbol;$("materialName").textContent=m.name;$("materialAtomicNumber").textContent=m.atomicNumber;$("materialStamp").textContent=symbol;
  $("materialValence").textContent=m.valence+" elettrone di valenza · "+m.configuration;$("materialValence").classList.remove("hidden");
  switchView("material");$("aluminumVisuals").classList.remove("hidden");
@@ -241,15 +244,16 @@ async function openAlkaliPage(symbol){
  document.querySelector(".al-summary>.eyebrow").textContent=m.source+" · "+m.name.toUpperCase()+" PURO";
  $("alParameters").innerHTML='<div class="property"><span>STRUTTURA CRISTALLINA</span><b>BCC · cubica a corpo centrato</b></div><div class="property"><span>GRUPPO SPAZIALE</span><b>Im-3m (229)</b></div><div class="property"><span>DENSITÀ</span><b>'+m.density.toFixed(3).replace(".",",")+' g/cm³</b></div><div class="property"><span>PARAMETRO RETICOLARE CUBICO a</span><b>'+m.a.toFixed(4).replace(".",",")+' Å</b></div>';
  document.querySelector(".band-workspace>.eyebrow").textContent="BAND STRUCTURE · "+symbol+" PURO";
- $("dftRecordSummary").innerHTML="Bande DFT calcolate da AFLOWLIB per il record unary "+symbol+", come confronto teorico con i modelli studiati a lezione. <span class='kpath-label'>Percorso AFLOW:</span> Γ → H → N → Γ → P → H → P → N.";
+ $("dftRecordSummary").innerHTML="Bande DFT calcolate da AFLOWLIB per il record unary "+symbol+", come confronto teorico con i modelli studiati a lezione. <span class='kpath-label'>Percorso AFLOW:</span> Γ → H → N → Γ → P → H | P → N.";
  document.querySelectorAll(".band-model-card").forEach((card,i)=>{let controls=card.querySelector(".model-controls");if(!controls){controls=document.createElement("div");controls.className="model-controls";const chart=["emptyLatticeChart","nearlyFreeChart","tightBindingChart","pseudoPotentialChart"][i];$(chart).before(controls);}controls.style.display="";});
  const cards=document.querySelectorAll(".band-model-card");
+ cards[1].querySelectorAll(".model-intro")[1]?.remove();
  cards[0].querySelector(".model-caption").textContent="Reticolo vuoto: bande cinetiche ripiegate nella zona di Brillouin FCC reciproca; la massa efficace è regolabile.";
  cards[0].querySelector(".model-controls").innerHTML='<div class="model-controls-heading"><div><div class="eyebrow">PARAMETRO EL</div><p>Massa efficace in unità di mₑ.</p></div></div><div class="model-inputs"><label>Massa efficace m*/mₑ<input id="alkaliMass" type="number" step="0.05" value="1"></label></div>';
  cards[1].querySelector(".band-model-heading .model-intro").textContent="Onde piane accoppiate dai primi gusci del potenziale periodico BCC. V₂ e V₄ sono coefficienti regolabili in eV.";
  cards[1].querySelector(".model-controls").innerHTML='<div class="model-controls-heading"><div><div class="eyebrow">PARAMETRI NFE · V IN eV</div><p>Accoppiamenti dei primi due gusci reciproci BCC.</p></div></div><div class="model-inputs"><label>V₂ (eV)<input id="alkaliV2" type="number" step="0.01" value="'+m.v2+'"></label><label>V₄ (eV)<input id="alkaliV4" type="number" step="0.01" value="'+m.v4+'"></label></div>';
  cards[2].querySelector("h3").textContent="Tight Binding · s a primi vicini";
- cards[2].querySelector(".model-intro").textContent="Modello monoorbitale s per il reticolo BCC; la dispersione deriva dagli otto primi vicini.";
+ cards[2].querySelector(".model-intro").textContent="Modello monoorbitale s per il reticolo BCC; la dispersione deriva dagli otto primi vicini.";cards[2].querySelectorAll("p")[1].innerHTML="E(k) = εₛ + 8t cos(k<sub>x</sub>a/2) cos(k<sub>y</sub>a/2) cos(k<sub>z</sub>a/2)";
  cards[2].querySelector(".model-controls").innerHTML='<div class="model-controls-heading"><div><div class="eyebrow">PARAMETRO TIGHT BINDING</div><p>Integrale di hopping tra primi vicini.</p></div></div><div class="model-inputs"><label>Hopping t (eV)<input id="alkaliHop" type="number" step="0.05" value="'+m.hopping+'"></label></div>';
  cards[2].querySelector(".model-caption").textContent="Modello monoorbitale s BCC a primi vicini. Descrive la banda di valenza in modo essenziale; gli effetti p e le correzioni a lungo raggio sono trascurati.";
  cards[3].querySelector(".model-intro").textContent="Pseudopotenziale locale a core vuoto di Ashcroft con valenza Z = 1. Il raggio del core determina i coefficienti di Fourier.";
@@ -259,14 +263,16 @@ async function openAlkaliPage(symbol){
  cards[3].querySelector("h3").textContent="Pseudopotenziale · "+symbol;
  drawBccViews(m.a,symbol);renderBccModels(m);
  ["alkaliMass","alkaliV2","alkaliV4","alkaliHop","alkaliRc"].forEach(id=>$(id).addEventListener("input",()=>renderBccModels(m)));
- $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Recupero delle bande DFT AFLOWLIB…</div>';
+ $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento dei dati di banda AFLOWLIB…</div>';
  try{
-  const result=await api({action:"detail",aurl:m.aurl}),rec=result.record||{};
-  const data=result.bandData;
-  if(data&&plotBands(data,"dftBandChart"))return;
-  if(result.bandPlotDataUrl||result.bandPlotUrl){plotBandImage(result.bandPlotDataUrl||result.bandPlotUrl,"dftBandChart");return;}
-  throw new Error(result.bandError||"Il record AFLOW non contiene dati di banda leggibili.");
- }catch(error){$("dftBandChart").innerHTML='<div class="empty-state">Bande AFLOW non disponibili al momento: '+escapeHtml(error.message)+' · i quattro modelli calcolati restano disponibili.</div>';}
+  const raw=await fetch("/data/"+symbol.toLowerCase()+"-aflow-bands.json").then(response=>{if(!response.ok)throw new Error("Archivio DFT AFLOW non disponibile.");return response.json();});
+  const route=buildBccBandPath(m.a,20),points=route.points.filter(point=>point.k);
+  if(raw.bands.length!==points.length)throw new Error("Il numero di punti DFT non coincide con il percorso AFLOW.");
+  const bands=Array.from({length:raw.n_bands},(_,band)=>raw.bands.map((row,index)=>[points[index].x,row[band]-raw.fermi_eV]));
+  const data={bands,xticks:route.ticks.map(tick=>tick.x),xlabels:route.ticks.map(tick=>tick.label),xrange:route.range};
+  if(!plotBands(data,"dftBandChart"))throw new Error("Dati di banda AFLOW non leggibili.");
+ }catch(error){$("dftBandChart").innerHTML='<div class="empty-state">Bande AFLOW non disponibili: '+escapeHtml(error.message)+' · i quattro modelli calcolati restano disponibili.</div>';}
+
 }
 async function selectElement(symbol,pure=false){if(["Si","Al","Li","Na"].includes(symbol)&&!pure){currentBandMaterial=symbol;currentElement=ELEMENTS.find(e=>e[0]===symbol);document.querySelectorAll(".element").forEach(c=>c.classList.toggle("selected",c.dataset.symbol===symbol));const names={Si:"Silicio",Al:"Alluminio",Li:"Litio",Na:"Sodio"};document.querySelector("#compoundPicker .picker-heading h3").textContent=names[symbol]+" ("+symbol+")";$("pureAlOption").innerHTML="<strong>"+symbol+"</strong><span>"+names[symbol]+" puro · dati AFLOW</span>";const compoundOptions=$("compoundPicker").querySelectorAll(".compound-option");compoundOptions[1].hidden=symbol!=="Al";compoundOptions[1].style.display=symbol==="Al"?"": "none";$("compoundPicker").classList.remove("hidden");$("compoundPicker").scrollIntoView({behavior:"smooth",block:"nearest"});return;}$('compoundPicker').classList.add('hidden');const e=ELEMENTS.concat(LANTHANIDES,ACTINIDES).find(x=>x[0]===symbol);if(!e)return;currentElement=e;document.querySelectorAll('.element').forEach(c=>c.classList.toggle('selected',c.dataset.symbol===symbol));$('materialSymbol').textContent=e[0];$('materialName').textContent=e[1];$('materialAtomicNumber').textContent=e[2];$('materialStamp').textContent=e[0];$('structureList').innerHTML='<div class="empty-state"><span class="loader"></span> Ricerca strutture in AFLOW LIB1…</div>';$('structureCount').textContent='…';$('detailPlaceholder').classList.remove('hidden');$('detailContent').classList.add('hidden');switchView('material');try{const result=await api({action:'materials',element:symbol});currentMaterials=result.rows||[];$('structureCount').textContent=currentMaterials.length;$('structureList').innerHTML='';if(!currentMaterials.length){$('structureList').innerHTML='<div class="empty-state">Nessuna struttura unary trovata in LIB1 per questo elemento.</div>';return;}currentMaterials.forEach((m,i)=>{const b=document.createElement('button');b.className='structure-item';const formula=m.compound||symbol;const proto=m.aflow_prototype_label_relax||m.prototype||m.Pearson_symbol_relax||m.Bravais_lattice_relax||'Structure';b.innerHTML=`<strong>${escapeHtml(formula)}</strong><small>${escapeHtml(proto)} · ${m.spacegroup_relax?`SG ${m.spacegroup_relax}`:'space group n/d'}</small>`;b.addEventListener('click',()=>loadMaterial(m,b));$('structureList').appendChild(b)});if(currentMaterials.length===1)$('structureList').firstChild.click();}catch(err){$('structureList').innerHTML=`<div class="empty-state">Errore durante la richiesta AFLOW.<br>${escapeHtml(err.message)}</div>`;$('structureCount').textContent='0';}}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
