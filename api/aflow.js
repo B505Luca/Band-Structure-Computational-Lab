@@ -79,7 +79,7 @@ module.exports = async (req, res) => {
       try {
         const response = await fetch(root + '/edata.bands.out');
         const text = response.ok ? await response.text() : '';
-        return json(res, response.ok ? 200 : 404, {ok:response.ok,status:response.status,contentType:response.headers.get('content-type'),text:text.slice(0,8000)});
+        return json(res, response.ok ? 200 : 404, {ok:response.ok,status:response.status,contentType:response.headers.get('content-type'),length:text.length,text:text.slice(-16000)});
       } catch (error) {
         return json(res, 502, {error:error.message || 'AFLOW band output fetch failed.'});
       }
