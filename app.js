@@ -195,12 +195,12 @@ function buildFccBandPath(rawPath,a,nkpts){
  });
  return {points,ticks,separators,range:[0,distance],segments};
 }
-function buildFccReciprocalBasis(){
+function buildFccReciprocalBasis(maxNorm2=8){
  const basis=[];
  for(let h=-2;h<=2;h++)for(let k=-2;k<=2;k++)for(let l=-2;l<=2;l++){
   const parity=[Math.abs(h)%2,Math.abs(k)%2,Math.abs(l)%2];
   const fccReciprocal=parity.every(value=>value===0)||parity.every(value=>value===1);
-  if(fccReciprocal&&h*h+k*k+l*l<=8)basis.push([h,k,l]);
+  if(fccReciprocal&&h*h+k*k+l*l<=maxNorm2)basis.push([h,k,l]);
  }
  return basis.sort((a,b)=>(a[0]*a[0]+a[1]*a[1]+a[2]*a[2])-(b[0]*b[0]+b[1]*b[1]+b[2]*b[2]));
 }
@@ -263,26 +263,43 @@ function renderModelChart(id,curves,path,color,yTitle="E − E_F (eV)"){
   showlegend:false,shapes
  },{responsive:true,displaylogo:false,scrollZoom:true});
 }
-function renderTightBinding(route,a,parameters){
- const p=parameters||{};
- const es=Number(p.es??-6),ep=Number(p.ep??-2),vss=Number(p.vss??-0.5),vsp=Number(p.vsp??0.8),vpps=Number(p.vpps??1.5),vppp=Number(p.vppp??-0.4);
- const bonds=[[0,.5,.5],[0,.5,-.5],[.5,0,.5],[.5,0,-.5],[.5,.5,0],[.5,-.5,0]];
- const bands=Array.from({length:4},()=>({x:[],y:[]}));
- for(const point of route.points){
-  if(!point.k){for(const b of bands){b.x.push(null);b.y.push(null)}continue}
-  const matrix=Array.from({length:4},()=>[0,0,0,0]);matrix[0][0]=es;for(let i=1;i<4;i++)matrix[i][i]=ep;
-  const k=point.k;
-  for(const R of bonds){
-   const n=R.map(v=>v*Math.SQRT2),phase=k.reduce((s,v,i)=>s+v*R[i]*a,0),c=Math.cos(phase),sn=Math.sin(phase);
-   matrix[0][0]+=2*vss*c;
-   for(let i=0;i<3;i++){const sp=-2*vsp*n[i]*sn;matrix[0][i+1]+=sp;matrix[i+1][0]+=sp;
-    for(let j=0;j<3;j++){const pp=n[i]*n[j]*(vpps-vppp)+(i===j?vppp:0);matrix[i+1][j+1]+=2*pp*c;}
-   }
-  }
-  const energies=symmetricEigenvalues(matrix);
-  for(let i=0;i<4;i++){bands[i].x.push(point.x);bands[i].y.push(energies[i]);}
+function fccPrimitiveKMesh(a,n=8){
+ const s=2*Math.PI/a,out=[];
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++){const u=(i+.5)/n-.5,v=(j+.5)/n-.5,w=(k+.5)/n-.5;out.push([s*(-u+v+w),s*(u-v+w),s*(u+v-w)]);}
+ return out;
+}
+function fermiFromHamiltonian(makeHamiltonian,basisCount,a){
+ const states=[];for(const k of fccPrimitiveKMesh(a,8))states.push(...symmetricEigenvalues(makeHamiltonian(k)));
+ states.sort((x,y)=>x-y);return states[Math.min(states.length-1,Math.floor((3/(2*basisCount))*states.length))];
+}
+function fccSpHamiltonian(k,a,p){
+ const {es,ep,vss,vsp,vpps,vppp}=p,bonds=[[0,.5,.5],[0,.5,-.5],[.5,0,.5],[.5,0,-.5],[.5,.5,0],[.5,-.5,0]];
+ const h=Array.from({length:4},()=>[0,0,0,0]);h[0][0]=es;for(let i=1;i<4;i++)h[i][i]=ep;
+ for(const R of bonds){const n=R.map(v=>v*Math.SQRT2),phase=k.reduce((s,v,i)=>s+v*R[i]*a,0),c=Math.cos(phase),sn=Math.sin(phase);h[0][0]+=2*vss*c;
+  for(let i=0;i<3;i++){const sp=-2*vsp*n[i]*sn;h[0][i+1]+=sp;h[i+1][0]+=sp;for(let j=0;j<3;j++){const pp=n[i]*n[j]*(vpps-vppp)+(i===j?vppp:0);h[i+1][j+1]+=2*pp*c;}}
  }
- renderModelChart("tightBindingChart",bands,route,"#f0a36d","E(k) (eV)");
+ return h;
+}
+function renderTightBinding(route,a,p){
+ const bands=Array.from({length:4},()=>({x:[],y:[]})),mu=fermiFromHamiltonian(k=>fccSpHamiltonian(k,a,p),4,a);
+ for(const point of route.points){if(!point.k){for(const b of bands){b.x.push(null);b.y.push(null)}continue}const e=symmetricEigenvalues(fccSpHamiltonian(point.k,a,p));for(let i=0;i<4;i++){bands[i].x.push(point.x);bands[i].y.push(e[i]-mu);}}
+ renderModelChart("tightBindingChart",bands,route,"#f0a36d");
+}
+function pseudoFourier(delta,a,rcBohr){
+ if(delta.every(v=>v===0))return 0;
+ const g=delta.map(v=>v*2*Math.PI/a),g2=g.reduce((s,v)=>s+v*v,0),rc=rcBohr*0.529177210903,volume=a*a*a/4;
+ return -4*Math.PI*3*14.399645478/(volume*g2)*Math.cos(Math.sqrt(g2)*rc);
+}
+function fccPseudoHamiltonian(k,a,basis,rcBohr){
+ const h=Array.from({length:basis.length},()=>Array(basis.length).fill(0));
+ for(let i=0;i<basis.length;i++){const g=basis[i].map(v=>v*2*Math.PI/a),q=k.map((v,j)=>v+g[j]);h[i][i]=3.80998212*q.reduce((s,v)=>s+v*v,0);
+  for(let j=0;j<i;j++){const d=basis[i].map((v,n)=>v-basis[j][n]),v=pseudoFourier(d,a,rcBohr);h[i][j]=v;h[j][i]=v;}
+ }return h;
+}
+function renderPseudoPotential(route,a,rcBohr){
+ const basis=buildFccReciprocalBasis(12),curves=Array.from({length:8},()=>({x:[],y:[]})),mu=fermiFromHamiltonian(k=>fccPseudoHamiltonian(k,a,basis,rcBohr),basis.length,a);
+ for(const point of route.points){if(!point.k){for(const b of curves){b.x.push(null);b.y.push(null)}continue}const e=symmetricEigenvalues(fccPseudoHamiltonian(point.k,a,basis,rcBohr));for(let i=0;i<curves.length;i++){curves[i].x.push(point.x);curves[i].y.push(e[i]-mu);}}
+ renderModelChart("pseudoPotentialChart",curves,route,"#c49bff");
 }
 
 function renderBandModels(rawPath,a,nkpts){
@@ -324,13 +341,14 @@ function renderBandModels(rawPath,a,nkpts){
  renderModelChart("emptyLatticeChart",el,route,"#76d8d1");
  renderModelChart("nearlyFreeChart",nfe,route,"#b7ef55");
  renderTightBinding(route,a,{es:Number.parseFloat($("tbEs")?.value),ep:Number.parseFloat($("tbEp")?.value),vss:Number.parseFloat($("tbVss")?.value),vsp:Number.parseFloat($("tbVsp")?.value),vpps:Number.parseFloat($("tbVpps")?.value),vppp:Number.parseFloat($("tbVppp")?.value)});
+ renderPseudoPotential(route,a,getModelParameter("pseudoCoreRadius",1.16,0.5,2));
  $("modelEnergyReference").textContent="Reticolo AFLOW: a = "+a.toFixed(3).replace(".",",")+" \u00C5 \u00B7 E_F del gas libero = "+fermi.toFixed(2)+" eV \u00B7 percorso e "+Math.max(6,Math.min(80,Math.round(Number(nkpts)||20)))+" punti per tratto.";
 }
 function updateTheoreticalBands(){
  renderBandModels(currentAlKPath||DEFAULT_FCC_KPATH,aluminumLatticeConstant,currentAlKPointsPerSegment);
 }
 $("updateBandModels").addEventListener("click",updateTheoreticalBands);
-["modelEffectiveMass","modelV111","modelV200"].forEach(id=>{const control=$(id);if(control)control.addEventListener("change",updateTheoreticalBands);});["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp"].forEach(id=>$(id).addEventListener("change",updateTheoreticalBands));
+["modelEffectiveMass","modelV111","modelV200"].forEach(id=>{const control=$(id);if(control)control.addEventListener("change",updateTheoreticalBands);});["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp","pseudoCoreRadius"].forEach(id=>$(id).addEventListener("change",updateTheoreticalBands));
 function drawAluminumViews(a=aluminumLatticeConstant){
  const h=a/2;
  const corners=[];
