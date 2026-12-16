@@ -263,6 +263,18 @@ function renderModelChart(id,curves,path,color){
   showlegend:false,shapes
  },{responsive:true,displaylogo:false,scrollZoom:true});
 }
+function renderTightBinding(route,a,hopping){
+ const t=Number.isFinite(hopping)?hopping:-0.35;
+ const points=route.points;
+ const curve={x:[],y:[]};
+ for(const point of points){
+  if(!point.k){curve.x.push(null);curve.y.push(null);continue;}
+  const [kx,ky,kz]=point.k.map(k=>k*a/2);
+  const e=4*t*(Math.cos(kx)*Math.cos(ky)+Math.cos(ky)*Math.cos(kz)+Math.cos(kz)*Math.cos(kx));
+  curve.x.push(point.x);curve.y.push(e);
+ }
+ renderModelChart("tightBindingChart",[curve],route,"#f0a36d");
+}
 function renderBandModels(rawPath,a,nkpts){
  if(typeof Plotly==="undefined")return;
  const massRatio=getModelParameter("modelEffectiveMass",1,0.5,2);
@@ -301,13 +313,14 @@ function renderBandModels(rawPath,a,nkpts){
  }
  renderModelChart("emptyLatticeChart",el,route,"#76d8d1");
  renderModelChart("nearlyFreeChart",nfe,route,"#b7ef55");
+ renderTightBinding(route,a,Number.parseFloat($("tbHopping")?.value));
  $("modelEnergyReference").textContent="Reticolo AFLOW: a = "+a.toFixed(3).replace(".",",")+" \u00C5 \u00B7 E_F del gas libero = "+fermi.toFixed(2)+" eV \u00B7 percorso e "+Math.max(6,Math.min(80,Math.round(Number(nkpts)||20)))+" punti per tratto.";
 }
 function updateTheoreticalBands(){
  renderBandModels(currentAlKPath||DEFAULT_FCC_KPATH,aluminumLatticeConstant,currentAlKPointsPerSegment);
 }
 $("updateBandModels").addEventListener("click",updateTheoreticalBands);
-["modelEffectiveMass","modelV111","modelV200"].forEach(id=>{const control=$(id);if(control)control.addEventListener("change",updateTheoreticalBands);});
+["modelEffectiveMass","modelV111","modelV200"].forEach(id=>{const control=$(id);if(control)control.addEventListener("change",updateTheoreticalBands);});$("tbHopping").addEventListener("change",updateTheoreticalBands);
 function drawAluminumViews(a=aluminumLatticeConstant){
  const h=a/2;
  const corners=[];
