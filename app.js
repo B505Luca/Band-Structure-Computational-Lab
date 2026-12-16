@@ -9,7 +9,7 @@ const ELEMENTS = [
 const LANTHANIDES = [['La','Lanthanum',57],['Ce','Cerium',58],['Pr','Praseodymium',59],['Nd','Neodymium',60],['Pm','Promethium',61],['Sm','Samarium',62],['Eu','Europium',63],['Gd','Gadolinium',64],['Tb','Terbium',65],['Dy','Dysprosium',66],['Ho','Holmium',67],['Er','Erbium',68],['Tm','Thulium',69],['Yb','Ytterbium',70],['Lu','Lutetium',71]];
 const ACTINIDES = [['Ac','Actinium',89],['Th','Thorium',90],['Pa','Protactinium',91],['U','Uranium',92],['Np','Neptunium',93],['Pu','Plutonium',94],['Am','Americium',95],['Cm','Curium',96],['Bk','Berkelium',97],['Cf','Californium',98],['Es','Einsteinium',99],['Fm','Fermium',100],['Md','Mendelevium',101],['No','Nobelium',102],['Lr','Lawrencium',103]];
 const $ = id => document.getElementById(id);
-let availability = new Map(), currentElement = null, currentMaterials = [], currentMaterial = null, searchTimer;
+let availability = new Map(), currentElement = null, currentMaterials = [], currentMaterial = null, searchTimer, materialPageVersion = 0;
 let aluminumLatticeConstant = 4.039048, currentAlKPath = null, currentAlKPointsPerSegment = 20, currentBandMaterial = "Al";
 const DEFAULT_FCC_KPATH = ["\\Gamma-X","X-W","W-K","K-\\Gamma","\\Gamma-L","L-U","U-W","W-L","L-K","U-X"];
 const API = '/api/aflow';
@@ -116,7 +116,10 @@ function renderSiliconModels(rawPath,a,nkpts){
  arrays.forEach((set,m)=>{const curves=set.map(b=>({x:b.map(p=>p[0]),y:b.map(p=>p[1]===null?null:p[1]-mu[m])}));renderModelChart(segments[m].id,curves,route,segments[m].color);});
 }
 async function openSiliconPage(){
- const m=await fetch("/data/materials/si.json").then(r=>r.json()),s=m.structure,a=s.latticeConstantAngstrom;
+ const pageVersion=++materialPageVersion;
+ const m=await fetch("/data/materials/si.json").then(r=>r.json());
+ if(pageVersion!==materialPageVersion)return;
+ const s=m.structure,a=s.latticeConstantAngstrom;
  currentBandMaterial="Si";aluminumLatticeConstant=a;currentAlKPath=m.bandPath;currentAlKPointsPerSegment=m.pointsPerSegment;
  $("materialSymbol").textContent=m.symbol;$("materialName").textContent=m.name;$("materialAtomicNumber").textContent=m.atomicNumber;$("materialStamp").textContent=m.symbol;
  $("materialValence").textContent=m.valenceElectrons+" elettroni di valenza · "+m.electronConfiguration;$("materialValence").classList.remove("hidden");
@@ -259,6 +262,7 @@ function renderHcpModels(m){
  });
 }
 async function openBerylliumPage(){
+ const pageVersion=++materialPageVersion;
  const m=BERYLLIUM,a=m.a,c=m.c;currentBandMaterial="Be";currentElement=ELEMENTS.find(e=>e[0]==="Be");aluminumLatticeConstant=a;clearBePseudoCaption();
  currentAlKPath=m.bandPath;currentAlKPointsPerSegment=128;
  $("materialSymbol").textContent="Be";$("materialName").textContent=m.name;$("materialAtomicNumber").textContent=String(m.atomicNumber);$("materialStamp").textContent="Be";
@@ -303,6 +307,7 @@ async function openBerylliumPage(){
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento delle bande AFLOWLIB…</div>';
  try{
   const raw=await fetch("/data/be-aflow-bands.json").then(response=>{if(!response.ok)throw new Error("Archivio DFT AFLOW non disponibile.");return response.json();});
+  if(pageVersion!==materialPageVersion)return;
   const route=buildHcpBandPath(a,c,Math.round(raw.n_kpoints/9)),points=route.points.filter(point=>point.k),dftRows=raw.bands.slice(0,points.length);
   if(dftRows.length!==points.length)throw new Error("I campioni DFT AFLOW non coprono il percorso fino ad A.");
   const bands=Array.from({length:raw.n_bands},(_,band)=>dftRows.map((row,index)=>[points[index].x,row[band]-raw.fermi_eV]));
@@ -492,9 +497,11 @@ function renderAluminumCell(a){
 
 $("pureAlOption").addEventListener("click",async()=>{
  $("compoundPicker").classList.add("hidden");
- if(currentElement&&currentElement[0]==="Si"){openSiliconPage();return;}
- if(currentElement&&currentElement[0]==="Be"){openBerylliumPage();return;}
- if(currentElement&&["Li","Na"].includes(currentElement[0])){openAlkaliPage(currentElement[0]);return;}
+ const selectedSymbol=$("pureAlOption").querySelector("strong")?.textContent.trim()||currentElement?.[0];
+ if(selectedSymbol==="Si"){openSiliconPage();return;}
+ if(selectedSymbol==="Be"){openBerylliumPage();return;}
+ if(selectedSymbol==="Li"||selectedSymbol==="Na"){openAlkaliPage(selectedSymbol);return;}
+ const pageVersion=++materialPageVersion;
  const aluminum=ELEMENTS.find(element=>element[0]==="Al");
  if(aluminum){currentElement=aluminum;$("materialSymbol").textContent="Al";$("materialName").textContent="Alluminio";$("materialAtomicNumber").textContent="13";$("materialStamp").textContent="Al";}
  currentBandMaterial="Al";document.querySelector(".si-model-controls")?.remove();restoreAlModelPresentation();
@@ -513,6 +520,7 @@ $("pureAlOption").addEventListener("click",async()=>{
  renderBandModels(DEFAULT_FCC_KPATH,aluminumLatticeConstant,20);
  try{
   const data=await api({action:"materials",element:"Al"});
+  if(pageVersion!==materialPageVersion)return;
   const material=(data.rows||[]).find(x=>x.auid==="aflow:4a3a2db4b3bc141c")||(data.rows||[])[0];
   if(!material)throw new Error("Record AFLOW per l'alluminio non trovato.");
   aluminumLatticeConstant=aluminumConventionalLattice(material);
@@ -528,10 +536,12 @@ $("pureAlOption").addEventListener("click",async()=>{
 $('compoundSearch').addEventListener('input',()=>{const q=$('compoundSearch').value.toLowerCase();document.querySelectorAll('#compoundPicker .compound-option').forEach((b,i)=>{const hideForNonAl=i===1&&currentElement&&currentElement[0]!=='Al';b.hidden=hideForNonAl||!b.textContent.toLowerCase().includes(q);b.style.display=hideForNonAl?'none':'';});});
 document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b===btn));['bands','structure','record'].forEach(t=>$(`${t}Tab`).classList.toggle('hidden',btn.dataset.tab!==t));}));
 async function loadAluminumBandData(a=aluminumLatticeConstant){
+ const pageVersion=materialPageVersion;
  const chart=$("dftBandChart");
  chart.innerHTML='<div class="empty-state">Caricamento delle bande DFT AFLOW\u2026</div>';
  try{
   const result=await api({action:"detail",aurl:"aflowlib.duke.edu:AFLOWDATA/ICSD_WEB/FCC/Al1_ICSD_606004"});
+  if(pageVersion!==materialPageVersion)return;
   const record=result.record||{};
   aluminumLatticeConstant=aluminumConventionalLattice(record);
   a=aluminumLatticeConstant;
@@ -547,6 +557,7 @@ async function loadAluminumBandData(a=aluminumLatticeConstant){
   if(result.bandData&&plotBands(result.bandData,"dftBandChart")){chart.dataset.loaded="true";}
   else {
    const aflowBands=await fetch('/data/al-aflow-bands.json').then(response=>{if(!response.ok)throw new Error('Dati AFLOW non disponibili');return response.json();});
+   if(pageVersion!==materialPageVersion)return;
    const sharedRoute=buildFccBandPath(currentAlKPath,aluminumLatticeConstant,currentAlKPointsPerSegment);
    const sharedX=sharedRoute.points.filter(point=>point.k).map(point=>point.x);
    aflowBands.bands=aflowBands.bands.map(band=>band.slice(0,sharedX.length).map((point,index)=>[sharedX[index],point[1]]));
