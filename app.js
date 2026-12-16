@@ -11,6 +11,22 @@ const ACTINIDES = [['Ac','Actinium',89],['Th','Thorium',90],['Pa','Protactinium'
 const $ = id => document.getElementById(id);
 let availability = new Map(), currentElement = null, currentMaterials = [], currentMaterial = null, searchTimer, materialPageVersion = 0;
 let aluminumLatticeConstant = 4.039048, currentAlKPath = null, currentAlKPointsPerSegment = 20, currentBandMaterial = "Al";
+const MATERIAL_MODEL_DEFAULTS = {
+ Si:{modelV111:"-0.2241",modelV200:"0.0551",tbEs:"-5.2",tbEp:"1.715",tbVss:"-1.8",tbVsp:"2.7",tbVpps:"3.0",tbVppp:"-0.75",siElMass:"1",siPPV3:"-0.2241",siPPV8:"0.0551",siPPV11:"0.0724",pseudoCoreRadius:"1.16"},
+ C:{modelV111:"-0.210",modelV200:"0.040",tbEs:"-17.52",tbEp:"-8.97",tbVss:"-6.77",tbVsp:"5.58",tbVpps:"5.04",tbVppp:"-1.52",pseudoCoreRadius:"1.16"},
+ NaCl:{modelV111:"-0.18",modelV200:"0.04",tbEs:"-12",tbEp:"-4",tbVss:"-0.25",tbVsp:"0.3",tbVpps:"0.3",tbVppp:"-0.05",pseudoCoreRadius:"1.16",naclIonicOffset:"14"}
+};
+const MATERIAL_MODEL_CONTROL_IDS=["modelEffectiveMass","modelV111","modelV200","tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp","pseudoCoreRadius","siElMass","siPPV3","siPPV8","siPPV11","naclIonicOffset"];
+const materialModelSettings=Object.create(null);
+function saveMaterialModelSettings(material=currentBandMaterial){
+ const values={...(materialModelSettings[material]||{})};
+ MATERIAL_MODEL_CONTROL_IDS.forEach(id=>{const control=$(id);if(control)values[id]=control.value;});
+ materialModelSettings[material]=values;
+}
+function applyMaterialModelSettings(material,defaults={}){
+ const values={...defaults,...(materialModelSettings[material]||{})};
+ Object.entries(values).forEach(([id,value])=>{const control=$(id);if(control)control.value=value;});
+}
 const DEFAULT_FCC_KPATH = ["\\Gamma-X","X-W","W-K","K-\\Gamma","\\Gamma-L","L-U","U-W","W-L","L-K","U-X"];
 const API = '/api/aflow';
 
@@ -98,9 +114,7 @@ function renderSiliconModels(rawPath,a,nkpts,planeWaveCutoff=8){
   {id:"pseudoPotentialChart",color:"#c49bff",bands:[]}
  ];
  const basis=buildFccReciprocalBasis(4),nb=8;
- const tbIds=["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp"],tbDefaults=[-5.2,1.715,-1.8,2.7,3.0,-0.75];
- const tbCard=document.querySelectorAll(".band-model-card")[2];
- if(!tbCard.dataset.siInitialized){tbIds.forEach((id,i)=>{if($(id))$(id).value=tbDefaults[i]});tbCard.dataset.siInitialized="true";}
+
  const siTB={es:Number($("tbEs").value),ep:Number($("tbEp").value),vss:Number($("tbVss").value),vsp:Number($("tbVsp").value),vpps:Number($("tbVpps").value),vppp:Number($("tbVppp").value)};
  const mass=Math.max(.1,Number($("siElMass")?.value)||1);
  const facN={v3:Number($("modelV111")?.value)||0,v8:Number($("modelV200")?.value)||0,v11:0};
@@ -119,6 +133,7 @@ function renderSiliconModels(rawPath,a,nkpts,planeWaveCutoff=8){
  }
  const mu=valence.map((v,m)=>(Math.max(...v)+Math.min(...conduction[m]))/2);
  arrays.forEach((set,m)=>{const curves=set.map(b=>({x:b.map(p=>p[0]),y:b.map(p=>p[1]===null?null:p[1]-mu[m])}));renderModelChart(segments[m].id,curves,route,segments[m].color);});
+ const energyReference=$("modelEnergyReference");if(energyReference)energyReference.textContent="Energie riferite al centro tra massimo di valenza e minimo di conduzione del modello.";
 }
 async function openSiliconPage(){
  const pageVersion=++materialPageVersion;
@@ -147,17 +162,17 @@ async function openSiliconPage(){
  cards[1].querySelector(".model-controls").style.display="";
  cards[1].querySelector(".model-controls-heading .eyebrow").textContent="PARAMETRI NFE · V IN Ry";
  cards[1].querySelector(".model-controls-heading p").textContent="Nel modello NFE del silicio V3 e V8 sono modificabili; gli altri form factor sono posti a zero.";
- const priorNfe=cards[1].dataset.siInitialized?[$("modelV111").value,$("modelV200").value]:["-0.2241","0.0551"];
+ const priorNfe=["-0.2241","0.0551"];
  cards[1].querySelector('label[for="modelV111"]').innerHTML='Fattore V<sub>3</sub> (Ry)<input id="modelV111" type="number" step="0.001" value="-0.2241">';
  cards[1].querySelector('label[for="modelV200"]').innerHTML='Fattore V<sub>8</sub> (Ry)<input id="modelV200" type="number" step="0.001" value="0.0551">';
  $("modelV111").value=priorNfe[0];$("modelV200").value=priorNfe[1];cards[1].dataset.siInitialized="true";
- const priorPP=cards[3].dataset.siInitialized?[$("siPPV3")?.value,$("siPPV8")?.value,$("siPPV11")?.value]:["-0.2241","0.0551","0.0724"];
+ const priorPP=["-0.2241","0.0551","0.0724"];
  cards[3].querySelector(".model-controls").style.display="";
  cards[3].querySelector(".model-controls").innerHTML='<div class="model-controls-heading"><div><div class="eyebrow">PARAMETRI DEL PSEUDOPOTENZIALE</div><p>Form factor in Ry per i gusci del reticolo diamante.</p></div></div><div class="model-inputs"><label for="siPPV3">V<sub>3</sub> (Ry)<input id="siPPV3" type="number" step="0.001" value="-0.2241"></label><label for="siPPV8">V<sub>8</sub> (Ry)<input id="siPPV8" type="number" step="0.001" value="0.0551"></label><label for="siPPV11">V<sub>11</sub> (Ry)<input id="siPPV11" type="number" step="0.001" value="0.0724"></label></div>';
  $("siPPV3").value=priorPP[0];$("siPPV8").value=priorPP[1];$("siPPV11").value=priorPP[2];cards[3].dataset.siInitialized="true";
+ applyMaterialModelSettings("Si",MATERIAL_MODEL_DEFAULTS.Si);
  document.querySelectorAll(".tb-inputs input").forEach(input=>{input.disabled=false;});
  cards[2].querySelector(".model-controls").style.display="";
- ["siElMass","modelV111","modelV200","tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp","siPPV3","siPPV8","siPPV11"].forEach(id=>{const el=$(id);if(el&&!el.dataset.siListener){el.addEventListener("input",()=>renderSiliconModels(currentAlKPath||m.bandPath,a,currentAlKPointsPerSegment));el.dataset.siListener="true";}});
 
  document.querySelector("#aluminumVisuals article:nth-child(2) p").textContent="Reticolo reciproco "+m.reciprocal.bravais+" · "+m.reciprocal.zone;
  document.querySelector("#aluminumVisuals .lattice-parameter>span").textContent="GEOMETRIA RILASSATA · CELLA CONVENZIONALE";
@@ -190,10 +205,11 @@ async function openNaClPage(){
  cards[1].querySelector(".model-intro").textContent="NFE ionico: il fattore di struttura Na/Cl seleziona gli accoppiamenti reciproci; V₁₁₁ e V₂₀₀ regolano il potenziale efficace e il gap.";
  cards[2].querySelector("h3").textContent="Tight Binding · NaCl";cards[2].querySelector(".model-intro").textContent="Modello sp³ Slater–Koster FCC a primi vicini con separazione onsite tra i sottoreticoli ionici; il parametro Δ ionico apre il gap ed è regolabile.";cards[2].querySelector(".model-controls").insertAdjacentHTML("beforeend",'<label>Separazione onsite ionica Δ (eV)<input id="naclIonicOffset" type="number" step="0.5" min="0" max="14" value="10"></label>');$("naclIonicOffset").addEventListener("change",updateTheoreticalBands);
  cards[3].querySelector("h3").textContent="Pseudopotenziale · NaCl";cards[3].querySelector(".model-intro").textContent="Pseudopotenziale ionico efficace in onde piane, con fattore di struttura Na/Cl; il raggio del core regola l’accoppiamento tra le onde.";
+ applyMaterialModelSettings("NaCl",MATERIAL_MODEL_DEFAULTS.NaCl);
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento bande DFT AFLOW…</div>';
  await new Promise(resolve=>{let n=0;const wait=()=>window.Plotly?resolve():n++>80?resolve():setTimeout(wait,100);wait();});
  if(version!==materialPageVersion)return;
- if($("modelV111"))$("modelV111").value="-0.18";if($("modelV200"))$("modelV200").value="0.04";renderSiliconModels(route,a,12,4);currentBandMaterial="NaCl";drawAluminumViews(a,"NaCl");
+ renderSiliconModels(route,a,12,4);currentBandMaterial="NaCl";drawAluminumViews(a,"NaCl");
  try{
   const response=await fetch("/data/materials/nacl-bands.json");if(!response.ok)throw Error("Dati DFT AFLOW non raggiungibili");
   const data=await response.json();if(version!==materialPageVersion)return;
@@ -234,11 +250,10 @@ async function openDiamondPage(){
  cards[3].querySelector("h3").textContent="Pseudopotenziale · diamante";
  cards[3].querySelector(".model-intro").textContent="Pseudopotenziale locale in base di onde piane, con valenza Z = 4 e raggio del core regolabile.";
  const diamondPseudoCaption=cards[3].querySelector(".model-caption")||document.createElement("p");diamondPseudoCaption.classList.add("model-caption");diamondPseudoCaption.textContent="Potenziale locale di Ashcroft; il raggio iniziale è un parametro didattico regolabile.";if(!diamondPseudoCaption.parentElement)cards[3].appendChild(diamondPseudoCaption);
+ applyMaterialModelSettings("C",MATERIAL_MODEL_DEFAULTS.C);
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento bande DFT AFLOW del diamante…</div>';
  try{
   await new Promise((resolve,reject)=>{let attempts=0;const start=()=>{if(window.Plotly){resolve();return;}if(attempts++>80){reject(new Error("Libreria dei grafici non caricata"));return;}setTimeout(start,100);};start();});
-  const carbonTb=[-17.52,-8.97,-6.77,5.58,5.04,-1.52];["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp"].forEach((id,i)=>{if($(id))$(id).value=carbonTb[i];});
-  document.querySelectorAll(".band-model-card")[2].dataset.siInitialized="true";
   renderSiliconModels(currentAlKPath,a,6,4);currentBandMaterial="C";
   setTimeout(()=>{try{drawAluminumViews(a,"C");}catch(viewError){console.error("Diamond cell visualization failed",viewError);}},0);
  }catch(modelError){console.error("Diamond chart initialization failed",modelError);["alCell3d","alBz3d","emptyLatticeChart","nearlyFreeChart","tightBindingChart","pseudoPotentialChart"].forEach(id=>{const chart=$(id);if(chart)chart.innerHTML='<div class="empty-state">Grafico non disponibile: '+escapeHtml(modelError.message)+'</div>';});}
@@ -884,11 +899,12 @@ function renderBandModels(rawPath,a,nkpts){
  $("modelEnergyReference").textContent="Reticolo AFLOW: a = "+a.toFixed(3).replace(".",",")+" \u00C5 \u00B7 E_F del gas libero = "+fermi.toFixed(2)+" eV \u00B7 percorso e "+Math.max(6,Math.min(80,Math.round(Number(nkpts)||20)))+" punti per tratto.";
 }
 function updateTheoreticalBands(){
- if(currentBandMaterial==="Si"){renderSiliconModels(currentAlKPath||DEFAULT_FCC_KPATH,aluminumLatticeConstant,currentAlKPointsPerSegment);return;}
+ saveMaterialModelSettings();
+ if(["Si","C","NaCl"].includes(currentBandMaterial)){renderSiliconModels(currentAlKPath||DEFAULT_FCC_KPATH,aluminumLatticeConstant,currentAlKPointsPerSegment);return;}
  renderBandModels(currentAlKPath||DEFAULT_FCC_KPATH,aluminumLatticeConstant,currentAlKPointsPerSegment);
 }
-$("updateBandModels").addEventListener("click",updateTheoreticalBands);
-["modelEffectiveMass","modelV111","modelV200"].forEach(id=>{const control=$(id);if(control)control.addEventListener("change",updateTheoreticalBands);});["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp","pseudoCoreRadius"].forEach(id=>$(id).addEventListener("change",updateTheoreticalBands));
+document.addEventListener("click",event=>{if(event.target.closest("#updateBandModels"))updateTheoreticalBands();});
+document.addEventListener("change",event=>{if(MATERIAL_MODEL_CONTROL_IDS.includes(event.target.id))updateTheoreticalBands();});
 function drawAluminumViews(a=aluminumLatticeConstant,material='Al'){
  const h=a/2;
  const corners=[];
