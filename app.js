@@ -204,12 +204,26 @@ async function openDiamondPage(){
   setTimeout(()=>{try{drawAluminumViews(a,"C");}catch(viewError){console.error("Diamond cell visualization failed",viewError);}},0);
  }catch(modelError){console.error("Diamond chart initialization failed",modelError);["alCell3d","alBz3d","emptyLatticeChart","nearlyFreeChart","tightBindingChart","pseudoPotentialChart"].forEach(id=>{const chart=$(id);if(chart)chart.innerHTML='<div class="empty-state">Grafico non disponibile: '+escapeHtml(modelError.message)+'</div>';});}
  try{
-  const result=await api({action:"detail",aurl:"aflowlib.duke.edu:AFLOWDATA/LIB1_WEB/C:GGA:01Apr2000/A4"});
+  const response=await fetch("/data/materials/diamond-bands.json",{cache:"no-store"});
+  if(!response.ok)throw new Error("File delle bande AFLOW non raggiungibile (HTTP "+response.status+")");
+  const data=await response.json();
   if(version!==materialPageVersion)return;
-  const record=result.record||{},data=result.bandData;
-  if(record.Egap!==undefined){const gap=document.querySelector("#alParameters .property:nth-child(5) b");if(gap)gap.textContent=Number(record.Egap).toFixed(2).replace(".",",")+" eV · indiretto";}
-  if(data&&plotBands(data,"dftBandChart"))return;
-  throw new Error(result.bandError||"Dati DFT non disponibili nel record AFLOW");
+  if(!Array.isArray(data.bands)||!data.bands.length)throw new Error("Il file AFLOW non contiene bande");
+  const route=buildFccBandPath(currentAlKPath,a,80),sourceTicks=data.xticks||[],targetTicks=route.ticks.map(t=>t.x);
+  if(sourceTicks.length!==targetTicks.length)throw new Error("Il percorso AFLOW non coincide con quello visualizzato");
+  const remapX=x=>{
+   for(let i=0;i<sourceTicks.length-1;i++){
+    if(x<=sourceTicks[i+1]+1e-8){
+     const width=sourceTicks[i+1]-sourceTicks[i],fraction=width?Math.max(0,Math.min(1,(x-sourceTicks[i])/width)):0;
+     return targetTicks[i]+fraction*(targetTicks[i+1]-targetTicks[i]);
+    }
+   }
+   return targetTicks[targetTicks.length-1];
+  };
+  data.bands=data.bands.map(band=>band.map(point=>[remapX(point[0]),point[1]]));
+  data.xticks=targetTicks;data.xlabels=route.ticks.map(t=>t.label);data.xrange=route.range;
+  if(plotBands(data,"dftBandChart"))return;
+  throw new Error("Formato delle bande AFLOW non riconosciuto");
  }catch(error){if(version===materialPageVersion)$("dftBandChart").innerHTML='<div class="empty-state">Bande DFT AFLOW del diamante non caricate: '+escapeHtml(error.message)+'</div>';}
 }
 
