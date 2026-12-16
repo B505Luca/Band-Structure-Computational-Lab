@@ -197,7 +197,7 @@ async function openDiamondPage(){
  cards[3].querySelector(".model-caption").textContent="Potenziale locale di Ashcroft; il raggio iniziale è un parametro didattico regolabile.";
  drawAluminumViews(a,"C");
  const modelData={symbol:"C",name:"Carbonio",atomicNumber:6,valenceElectrons:4,electronConfiguration:"[He] 2s² 2p²",structure:{name:"Diamante (FCC + base doppia)",latticeConstantAngstrom:a},bandPath:currentAlKPath,pointsPerSegment:20,dftData:""};
- renderBandModels(currentAlKPath,a,20);currentBandMaterial="C";
+ try{renderBandModels(currentAlKPath,a,20);currentBandMaterial="C";}catch(modelError){console.error("Diamond model rendering failed",modelError);["emptyLatticeChart","nearlyFreeChart","tightBindingChart","pseudoPotentialChart"].forEach(id=>{const chart=$(id);if(chart)chart.innerHTML='<div class="empty-state">Errore nel calcolo del modello: '+escapeHtml(modelError.message)+'</div>';});}
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento bande DFT AFLOW del diamante…</div>';
  try{
   const result=await api({action:"detail",aurl:"aflowlib.duke.edu:AFLOWDATA/LIB1_WEB/C:GGA:01Apr2000/A4"});
