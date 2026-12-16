@@ -76,12 +76,15 @@ module.exports = async (req, res) => {
       const clean = aurl.replace(/^aflowlib\.duke\.edu:/,'');
       if (!clean.startsWith('AFLOWDATA/') || clean.includes('..')) return json(res, 400, {error:'Invalid AFLOW locator.'});
       const root = 'https://aflowlib.duke.edu/' + clean.replace(/^\//,'').replace(/\/$/,'');
-      const parts = clean.split('/');
-      const file = parts.slice(-2).join('.') + '_bandsdata.json.xz';
       try {
+        const metadataResponse = await fetch(root + '/aflowlib.json');
+        if (!metadataResponse.ok) return json(res, 404, {ok:false,status:metadataResponse.status,length:0,base64:'',error:'AFLOW metadata not available.'});
+        const metadata = await metadataResponse.json();
+        const file = (metadata.files || []).find(name => /^[a-zA-Z0-9._-]+_bandsdata\.json\.xz$/.test(name));
+        if (!file) return json(res, 404, {ok:false,status:404,length:0,base64:'',error:'AFLOW bandsdata file not listed.'});
         const response = await fetch(root + '/' + file);
         const bytes = response.ok ? Buffer.from(await response.arrayBuffer()) : null;
-        return json(res, response.ok ? 200 : 404, {ok:response.ok,status:response.status,length:bytes?.length||0,base64:bytes?.toString('base64')||''});
+        return json(res, response.ok ? 200 : 404, {ok:response.ok,status:response.status,file,length:bytes?.length||0,base64:bytes?.toString('base64')||''});
       } catch (error) {
         return json(res, 502, {error:error.message || 'AFLOW band data fetch failed.'});
       }
