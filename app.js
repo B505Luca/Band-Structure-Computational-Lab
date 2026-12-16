@@ -887,7 +887,7 @@ function drawAluminumViews(a=aluminumLatticeConstant,material='Al'){
  const h=a/2;
  const corners=[];
  for(const x of [-h,h])for(const y of [-h,h])for(const z of [-h,h])corners.push([x,y,z]);
- const faces=[[0,h,h],[0,h,-h],[0,-h,h],[0,-h,-h],[h,0,h],[h,0,-h],[-h,0,h],[-h,0,-h],[h,h,0],[h,-h,0],[-h,h,0],[-h,-h,0]];const atoms=material==="NaCl"?corners.concat(faces):["Si","C"].includes(material)?[[-h,-h,-h],[-h,h,h],[h,-h,h],[h,h,-h],[-h/2,-h/2,-h/2],[-h/2,h/2,h/2],[h/2,-h/2,h/2],[h/2,h/2,-h/2]]:corners.concat([[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]]);
+ const faces=[[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]],edges=[[h,h,0],[h,-h,0],[-h,h,0],[-h,-h,0],[h,0,h],[h,0,-h],[-h,0,h],[-h,0,-h],[0,h,h],[0,h,-h],[0,-h,h],[0,-h,-h]];const atoms=material==="NaCl"?corners.concat(faces,edges,[ [0,0,0] ]):["Si","C"].includes(material)?[[-h,-h,-h],[-h,h,h],[h,-h,h],[h,h,-h],[-h/2,-h/2,-h/2],[-h/2,h/2,h/2],[h/2,-h/2,h/2],[h/2,h/2,-h/2]]:corners.concat([[h,0,0],[-h,0,0],[0,h,0],[0,-h,0],[0,0,h],[0,0,-h]]);
  const edges=[];
  for(let i=0;i<corners.length;i++)for(let j=i+1;j<corners.length;j++){
   const diff=corners[i].filter((v,k)=>v!==corners[j][k]).length;
@@ -895,7 +895,7 @@ function drawAluminumViews(a=aluminumLatticeConstant,material='Al'){
  }
  const lx=[],ly=[],lz=[];
  edges.forEach(([i,j])=>{lx.push(corners[i][0],corners[j][0],null);ly.push(corners[i][1],corners[j][1],null);lz.push(corners[i][2],corners[j][2],null)});
- const atomTraces=material==="NaCl"?[corners,faces].map((group,i)=>({type:"scatter3d",mode:"markers",x:group.map(p=>p[0]),y:group.map(p=>p[1]),z:group.map(p=>p[2]),marker:{size:8,color:i===0?"#79b9ff":"#f2a36f",line:{color:"#eaf2f8",width:1}},name:i===0?"Cl · sottoreticolo FCC":"Na · sottoreticolo FCC"})):["Si","C"].includes(material)?[0,1].map(sub=>{const group=atoms.slice(sub*4,sub*4+4);return {type:"scatter3d",mode:"markers",x:group.map(p=>p[0]),y:group.map(p=>p[1]),z:group.map(p=>p[2]),marker:{size:8,color:sub===0?"#79b9ff":"#f2a36f",line:{color:"#eaf2f8",width:1}},name:sub===0?material+" · sottoreticolo A":material+" · sottoreticolo B"};}):[{type:"scatter3d",mode:"markers",x:atoms.map(p=>p[0]),y:atoms.map(p=>p[1]),z:atoms.map(p=>p[2]),marker:{size:8,color:"#79b9ff"},name:material}];
+ const atomTraces=material==="NaCl"?[corners.concat(faces),edges.concat([[0,0,0]])].map((group,i)=>({type:"scatter3d",mode:"markers",x:group.map(p=>p[0]),y:group.map(p=>p[1]),z:group.map(p=>p[2]),marker:{size:8,color:i===0?"#79b9ff":"#f2a36f",line:{color:"#eaf2f8",width:1}},name:i===0?"Cl · sottoreticolo FCC":"Na · sottoreticolo FCC"})):["Si","C"].includes(material)?[0,1].map(sub=>{const group=atoms.slice(sub*4,sub*4+4);return {type:"scatter3d",mode:"markers",x:group.map(p=>p[0]),y:group.map(p=>p[1]),z:group.map(p=>p[2]),marker:{size:8,color:sub===0?"#79b9ff":"#f2a36f",line:{color:"#eaf2f8",width:1}},name:sub===0?material+" · sottoreticolo A":material+" · sottoreticolo B"};}):[{type:"scatter3d",mode:"markers",x:atoms.map(p=>p[0]),y:atoms.map(p=>p[1]),z:atoms.map(p=>p[2]),marker:{size:8,color:"#79b9ff"},name:material}];
  Plotly.newPlot('alCell3d',[
   {type:'scatter3d',mode:'lines',x:lx,y:ly,z:lz,line:{color:'#b7ef55',width:5},hoverinfo:'skip',name:'Cella convenzionale'},...atomTraces
  ],{margin:{l:0,r:0,t:0,b:0},paper_bgcolor:'#111821',scene:{aspectmode:'cube',xaxis:{title:'x (Å)'},yaxis:{title:'y (Å)'},zaxis:{title:'z (Å)'}}},{responsive:true,displaylogo:false});
