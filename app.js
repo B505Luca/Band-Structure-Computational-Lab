@@ -36,6 +36,60 @@ async function loadAvailability(){
 function filterTable(){const q=$('elementSearch').value.trim().toLowerCase();document.querySelectorAll('.element').forEach(c=>{const hit=!q||c.dataset.symbol.toLowerCase().includes(q)||c.dataset.name.includes(q);c.classList.toggle('filtered',!hit)});}
 $('elementSearch').addEventListener('input',filterTable);
 function switchView(view){$('homeView').classList.toggle('active',view==='home');$('materialView').classList.toggle('active',view==='material');window.scrollTo({top:0,behavior:'smooth'})}
+
+function siPlaneWaveHamiltonian(k,a,factors){
+ const basis=buildFccReciprocalBasis(8),kin=3.80998212,form={3:factors.v3*13.605693,8:factors.v8*13.605693,11:factors.v11*13.605693};
+ return basis.map((g,i)=>basis.map((other,j)=>{
+  const q=k.map((v,n)=>v+g[n]*2*Math.PI/a);
+  if(i===j)return kin*q.reduce((s,v)=>s+v*v,0);
+  const d=g.map((v,n)=>v-other[n]),shell=d.reduce((s,v)=>s+v*v,0);
+  return form[shell]||0;
+ }));
+}
+function siTightBindingHamiltonian(k,a,p){
+ const h=Array.from({length:8},()=>Array(8).fill(0));
+ for(const sub of [0,1]){h[sub*4][sub*4]=p.es;for(let i=1;i<4;i++)h[sub*4+i][sub*4+i]=p.ep;}
+ const bonds=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
+ for(const b of bonds){
+  const n=b.map(v=>v/Math.sqrt(3)),d=b.map(v=>v*a/4),phase=k.reduce((s,v,i)=>s+v*d[i],0),c=Math.cos(phase);
+  h[0][4]+=p.vss*c;h[4][0]=h[0][4];
+  for(let i=0;i<3;i++){
+   const sp=n[i]*p.vsp*c;h[0][5+i]+=sp;h[5+i][0]=sp;
+   h[i+1][4]-=sp;h[4][i+1]=-sp;
+   for(let j=0;j<3;j++){
+    const pp=(n[i]*n[j]*p.vpps+((i===j?1:0)-n[i]*n[j])*p.vppp)*c;
+    h[i+1][5+j]+=pp;h[5+j][i+1]=h[i+1][5+j];
+   }
+  }
+ }
+ return h;
+}
+function renderSiliconModels(rawPath,a,nkpts){
+ const route=buildFccBandPath(rawPath,a,nkpts),segments=[
+  {id:"emptyLatticeChart",color:"#76d8d1",bands:[]},
+  {id:"nearlyFreeChart",color:"#b7ef55",bands:[]},
+  {id:"tightBindingChart",color:"#f0a36d",bands:[]},
+  {id:"pseudoPotentialChart",color:"#c49bff",bands:[]}
+ ];
+ const basis=buildFccReciprocalBasis(8),nb=8;
+ const siTB={es:-5.2,ep:1.715,vss:-1.8,vsp:2.7,vpps:3.0,vppp:-0.75};
+ ["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp"].forEach((id,i)=>{const vals=[siTB.es,siTB.ep,siTB.vss,siTB.vsp,siTB.vpps,siTB.vppp];if($(id))$(id).value=vals[i]});
+ const arrays=[Array.from({length:nb},()=>[]),Array.from({length:nb},()=>[]),Array.from({length:8},()=>[]),Array.from({length:nb},()=>[])];
+ let valence=[],conduction=[];
+ const facN={v3:-0.2241,v8:0.0551,v11:0},facP={v3:-0.2241,v8:0.0551,v11:0.0724};
+ for(const pt of route.points){
+  if(!pt.k){arrays.forEach(set=>set.forEach(b=>b.push([null,null])));continue}
+  const k=pt.k.map(v=>v*2*Math.PI/a),q=basis.map(g=>k.map((v,i)=>v+g[i]*2*Math.PI/a));
+  const el=q.map(v=>[pt.x,3.80998212*v.reduce((s,x)=>s+x*x,0)]);
+  const nfe=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facN)).slice(0,nb).map(e=>[pt.x,e]);
+  const pp=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facP)).slice(0,nb).map(e=>[pt.x,e]);
+  const tb=symmetricEigenvalues(siTightBindingHamiltonian(k,a,siTB)).slice(0,8).map(e=>[pt.x,e]);
+  [el,nfe,tb,pp].forEach((set,m)=>set.forEach((v,i)=>arrays[m][i].push(v)));
+  valence.push(Math.max(nfe[3][1],pp[3][1],tb[3][1]));conduction.push(Math.min(nfe[4][1],pp[4][1],tb[4][1]));
+ }
+ const mu=(Math.max(...valence)+Math.min(...conduction))/2;
+ arrays.forEach((set,m)=>{const curves=set.map(b=>({x:b.map(p=>p[0]),y:b.map(p=>p[1]===null?null:p[1]-mu)}));renderModelChart(segments[m].id,curves,route,segments[m].color);});
+}
 async function openSiliconPage(){
  const m=await fetch("/data/materials/si.json").then(r=>r.json()),s=m.structure,a=s.latticeConstantAngstrom;
  aluminumLatticeConstant=a;currentAlKPath=m.bandPath;currentAlKPointsPerSegment=m.pointsPerSegment;
@@ -50,7 +104,7 @@ async function openSiliconPage(){
  $("alParameters").innerHTML='<div class="property"><span>STRUTTURA CRISTALLINA</span><b>'+m.structure.name+' · '+s.bravais+'</b></div><div class="property"><span>GRUPPO SPAZIALE</span><b>'+s.spaceGroup+' ('+s.spaceGroupNumber+')</b></div><div class="property"><span>DENSITÀ</span><b>'+s.densityGcm3.toFixed(2).replace(".",",")+' g/cm³</b></div><div class="property"><span>PARAMETRO RETICOLARE CUBICO a</span><b>'+a.toFixed(3).replace(".",",")+' Å</b></div><div class="property"><span>GAP DFT AFLOW</span><b>'+s.bandGapEv.toFixed(2).replace(".",",")+' eV</b></div>';
  document.querySelector(".band-workspace>.eyebrow").innerHTML="BAND STRUCTURE · Si PURO";
  $("dftRecordSummary").innerHTML="Bande DFT calcolate da AFLOWLIB, usate come confronto teorico con i metodi studiati a lezione. <span class='kpath-label'>Percorso dei punti ad alta simmetria:</span> Γ → X → W → K → Γ → L → U → W → L → K.";
- drawAluminumViews(a,"Si");renderBandModels(m.bandPath,a,m.pointsPerSegment);
+ drawAluminumViews(a,"Si");renderSiliconModels(m.bandPath,a,m.pointsPerSegment);
  fetch(m.dftData).then(r=>r.json()).then(data=>{const route=buildFccBandPath(m.bandPath,a,m.pointsPerSegment),xs=route.points.filter(p=>p.k).map(p=>p.x);data.bands=data.bands.map(b=>b.map((p,i)=>[xs[i],p[1]]));data.xticks=route.ticks.map(t=>t.x);data.xlabels=route.ticks.map(t=>t.label);data.xrange=route.range;plotBands(data,"dftBandChart");}).catch(()=>{$("dftBandChart").innerHTML='<div class="empty-state">Dati DFT AFLOW non disponibili.</div>';});
 }
 
