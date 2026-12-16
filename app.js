@@ -74,7 +74,7 @@ function renderSiliconModels(rawPath,a,nkpts){
  const basis=buildFccReciprocalBasis(4),nb=8;
  const siTB={es:-5.2,ep:1.715,vss:-1.8,vsp:2.7,vpps:3.0,vppp:-0.75};
  ["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp"].forEach((id,i)=>{const vals=[siTB.es,siTB.ep,siTB.vss,siTB.vsp,siTB.vpps,siTB.vppp];if($(id))$(id).value=vals[i]});
- const arrays=[Array.from({length:nb},()=>[]),Array.from({length:nb},()=>[]),Array.from({length:8},()=>[]),Array.from({length:nb},()=>[])];
+ const arrays=[Array.from({length:basis.length},()=>[]),Array.from({length:nb},()=>[]),Array.from({length:8},()=>[]),Array.from({length:nb},()=>[])];
  let valence=Array.from({length:4},()=>[]),conduction=Array.from({length:4},()=>[]);
  const facN={v3:-0.2241,v8:0.0551,v11:0},facP={v3:-0.2241,v8:0.0551,v11:0.0724};
  for(const pt of route.points){
