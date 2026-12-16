@@ -263,7 +263,7 @@ function renderModelChart(id,curves,path,color,yTitle="E − E_F (eV)"){
   showlegend:false,shapes
  },{responsive:true,displaylogo:false,scrollZoom:true});
 }
-function fccPrimitiveKMesh(a,n=8){
+function fccPrimitiveKMesh(a,n=6){
  const s=2*Math.PI/a,out=[];
  for(let i=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++){const u=(i+.5)/n-.5,v=(j+.5)/n-.5,w=(k+.5)/n-.5;out.push([s*(-u+v+w),s*(u-v+w),s*(u+v-w)]);}
  return out;
@@ -297,7 +297,7 @@ function fccPseudoHamiltonian(k,a,basis,rcBohr){
  }return h;
 }
 function renderPseudoPotential(route,a,rcBohr){
- const basis=buildFccReciprocalBasis(12),curves=Array.from({length:8},()=>({x:[],y:[]})),mu=fermiFromHamiltonian(k=>fccPseudoHamiltonian(k,a,basis,rcBohr),basis.length,a);
+ const basis=FCC_G_BASIS,curves=Array.from({length:8},()=>({x:[],y:[]})),mu=fermiFromHamiltonian(k=>fccPseudoHamiltonian(k,a,basis,rcBohr),basis.length,a);
  for(const point of route.points){if(!point.k){for(const b of curves){b.x.push(null);b.y.push(null)}continue}const e=symmetricEigenvalues(fccPseudoHamiltonian(point.k,a,basis,rcBohr));for(let i=0;i<curves.length;i++){curves[i].x.push(point.x);curves[i].y.push(e[i]-mu);}}
  renderModelChart("pseudoPotentialChart",curves,route,"#c49bff");
 }
