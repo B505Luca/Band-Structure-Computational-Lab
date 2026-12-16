@@ -57,8 +57,8 @@ function filterTable(){const q=$('elementSearch').value.trim().toLowerCase();doc
 $('elementSearch').addEventListener('input',filterTable);
 function switchView(view){$('homeView').classList.toggle('active',view==='home');$('materialView').classList.toggle('active',view==='material');window.scrollTo({top:0,behavior:'smooth'})}
 
-function siPlaneWaveHamiltonian(k,a,factors){
- const basis=buildFccReciprocalBasis(8),kin=3.80998212,form={3:factors.v3*13.605693,8:factors.v8*13.605693,11:factors.v11*13.605693};
+function siPlaneWaveHamiltonian(k,a,factors,maxNorm2=8){
+ const basis=buildFccReciprocalBasis(maxNorm2),kin=3.80998212,form={3:factors.v3*13.605693,8:factors.v8*13.605693,11:factors.v11*13.605693};
  return basis.map((g,i)=>basis.map((other,j)=>{
   const q=k.map((v,n)=>v+g[n]*2*Math.PI/a);
   if(i===j)return kin*q.reduce((s,v)=>s+v*v,0);
@@ -84,7 +84,7 @@ function siTightBindingHamiltonian(k,a,p){
  }
  return h;
 }
-function renderSiliconModels(rawPath,a,nkpts){
+function renderSiliconModels(rawPath,a,nkpts,planeWaveCutoff=8){
  const route=buildFccBandPath(rawPath,a,nkpts),segments=[
   {id:"emptyLatticeChart",color:"#76d8d1",bands:[]},
   {id:"nearlyFreeChart",color:"#b7ef55",bands:[]},
@@ -105,8 +105,8 @@ function renderSiliconModels(rawPath,a,nkpts){
   if(!pt.k){arrays.forEach(set=>set.forEach(b=>b.push([null,null])));continue}
   const k=pt.k,q=basis.map(g=>k.map((v,i)=>v+g[i]*2*Math.PI/a));
   const el=q.map(v=>[pt.x,3.80998212/mass*v.reduce((s,x)=>s+x*x,0)]);
-  const nfe=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facN)).slice(0,nb).map(e=>[pt.x,e]);
-  const pp=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facP)).slice(0,nb).map(e=>[pt.x,e]);
+  const nfe=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facN,planeWaveCutoff)).slice(0,nb).map(e=>[pt.x,e]);
+  const pp=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facP,planeWaveCutoff)).slice(0,nb).map(e=>[pt.x,e]);
   const tb=symmetricEigenvalues(siTightBindingHamiltonian(k,a,siTB)).slice(0,8).map(e=>[pt.x,e]);
   [el,nfe,tb,pp].forEach((set,m)=>set.forEach((v,i)=>arrays[m][i].push(v)));
   [el,nfe,tb,pp].forEach((set,m)=>{valence[m].push(set[3][1]);conduction[m].push(set[4][1]);});
@@ -200,7 +200,7 @@ async function openDiamondPage(){
   drawAluminumViews(a,"C");
   const carbonTb=[-17.52,-8.97,-6.77,5.58,5.04,-1.52];["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp"].forEach((id,i)=>{if($(id))$(id).value=carbonTb[i];});
   document.querySelectorAll(".band-model-card")[2].dataset.siInitialized="true";
-  renderSiliconModels(currentAlKPath,a,8);currentBandMaterial="C";
+  renderSiliconModels(currentAlKPath,a,6,4);currentBandMaterial="C";
  }catch(modelError){console.error("Diamond chart initialization failed",modelError);["alCell3d","alBz3d","emptyLatticeChart","nearlyFreeChart","tightBindingChart","pseudoPotentialChart"].forEach(id=>{const chart=$(id);if(chart)chart.innerHTML='<div class="empty-state">Grafico non disponibile: '+escapeHtml(modelError.message)+'</div>';});}
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento bande DFT AFLOW del diamante…</div>';
  try{
