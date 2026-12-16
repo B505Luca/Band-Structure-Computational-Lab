@@ -104,7 +104,7 @@ function renderSiliconModels(rawPath,a,nkpts,planeWaveCutoff=8){
  const siTB={es:Number($("tbEs").value),ep:Number($("tbEp").value),vss:Number($("tbVss").value),vsp:Number($("tbVsp").value),vpps:Number($("tbVpps").value),vppp:Number($("tbVppp").value)};
  const mass=Math.max(.1,Number($("siElMass")?.value)||1);
  const facN={v3:Number($("modelV111")?.value)||0,v8:Number($("modelV200")?.value)||0,v11:0};
- const facP={v3:Number($("siPPV3")?.value)||0,v8:Number($("siPPV8")?.value)||0,v11:Number($("siPPV11")?.value)||0};
+ const facP=currentBandMaterial==="NaCl"?{v3:getModelParameter("modelV111",-0.18,-2,2),v8:getModelParameter("modelV200",0.04,-2,2),v11:0}:{v3:Number($("siPPV3")?.value)||0,v8:Number($("siPPV8")?.value)||0,v11:Number($("siPPV11")?.value)||0};
  const arrays=[Array.from({length:basis.length},()=>[]),Array.from({length:nb},()=>[]),Array.from({length:8},()=>[]),Array.from({length:nb},()=>[])];
  let valence=Array.from({length:4},()=>[]),conduction=Array.from({length:4},()=>[]);
  for(const pt of route.points){
@@ -174,7 +174,7 @@ async function openSiliconPage(){
 async function openNaClPage(){
  const version=++materialPageVersion,a=5.668,route=["\\Gamma-X","X-W","W-K","K-\\Gamma","\\Gamma-L","L-U","U-W","W-L","L-K"];
  currentBandMaterial="NaCl";currentElement=ELEMENTS.find(e=>e[0]==="Na");aluminumLatticeConstant=a;currentAlKPath=route;currentAlKPointsPerSegment=20;
- restoreAlModelPresentation();clearLatticeCaption();clearBePseudoCaption();document.querySelector(".si-model-controls")?.remove();
+ restoreAlModelPresentation();clearLatticeCaption();clearBePseudoCaption();document.querySelector("#naclIonicOffset")?.remove();document.querySelector(".si-model-controls")?.remove();
  $("materialSymbol").textContent="NaCl";$("materialName").textContent="Cloruro di sodio";$("materialAtomicNumber").textContent="11 · 17";$("materialStamp").textContent="NaCl";$("materialValence").textContent="8 elettroni di valenza · Na⁺Cl⁻";$("materialValence").classList.remove("hidden");
  switchView("material");$("aluminumVisuals").classList.remove("hidden");
  document.querySelector("#aluminumVisuals article:first-child h2").textContent="NaCl · struttura rock salt (FCC + base)";
@@ -188,7 +188,7 @@ async function openNaClPage(){
  const cards=document.querySelectorAll(".band-model-card");
  cards[0].querySelector(".model-caption").textContent="Baseline a potenziale nullo: l’elettrone libero non apre un gap e non può descrivere da solo l’isolamento di NaCl.";
  cards[1].querySelector(".model-intro").textContent="NFE ionico: il fattore di struttura Na/Cl seleziona gli accoppiamenti reciproci; V₁₁₁ e V₂₀₀ regolano il potenziale efficace e il gap.";
- cards[2].querySelector("h3").textContent="Tight Binding · NaCl";cards[2].querySelector(".model-intro").textContent="Modello sp³ Slater–Koster FCC a primi vicini con separazione onsite tra i sottoreticoli ionici; il parametro Δ ionico apre il gap ed è regolabile.";cards[2].querySelector(".model-controls").insertAdjacentHTML("beforeend",'<label>Separazione onsite ionica Δ (eV)<input id="naclIonicOffset" type="number" step="0.5" min="0" max="14" value="8"></label>');
+ cards[2].querySelector("h3").textContent="Tight Binding · NaCl";cards[2].querySelector(".model-intro").textContent="Modello sp³ Slater–Koster FCC a primi vicini con separazione onsite tra i sottoreticoli ionici; il parametro Δ ionico apre il gap ed è regolabile.";cards[2].querySelector(".model-controls").insertAdjacentHTML("beforeend",'<label>Separazione onsite ionica Δ (eV)<input id="naclIonicOffset" type="number" step="0.5" min="0" max="14" value="10"></label>');$("naclIonicOffset").addEventListener("change",updateTheoreticalBands);
  cards[3].querySelector("h3").textContent="Pseudopotenziale · NaCl";cards[3].querySelector(".model-intro").textContent="Pseudopotenziale ionico efficace in onde piane, con fattore di struttura Na/Cl; il raggio del core regola l’accoppiamento tra le onde.";
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento bande DFT AFLOW…</div>';
  await new Promise(resolve=>{let n=0;const wait=()=>window.Plotly?resolve():n++>80?resolve():setTimeout(wait,100);wait();});
