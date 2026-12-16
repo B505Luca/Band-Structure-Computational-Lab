@@ -71,7 +71,7 @@ function renderSiliconModels(rawPath,a,nkpts){
   {id:"tightBindingChart",color:"#f0a36d",bands:[]},
   {id:"pseudoPotentialChart",color:"#c49bff",bands:[]}
  ];
- const basis=buildFccReciprocalBasis(8),nb=8;
+ const basis=buildFccReciprocalBasis(4),nb=8;
  const siTB={es:-5.2,ep:1.715,vss:-1.8,vsp:2.7,vpps:3.0,vppp:-0.75};
  ["tbEs","tbEp","tbVss","tbVsp","tbVpps","tbVppp"].forEach((id,i)=>{const vals=[siTB.es,siTB.ep,siTB.vss,siTB.vsp,siTB.vpps,siTB.vppp];if($(id))$(id).value=vals[i]});
  const arrays=[Array.from({length:nb},()=>[]),Array.from({length:nb},()=>[]),Array.from({length:8},()=>[]),Array.from({length:nb},()=>[])];
@@ -79,7 +79,7 @@ function renderSiliconModels(rawPath,a,nkpts){
  const facN={v3:-0.2241,v8:0.0551,v11:0},facP={v3:-0.2241,v8:0.0551,v11:0.0724};
  for(const pt of route.points){
   if(!pt.k){arrays.forEach(set=>set.forEach(b=>b.push([null,null])));continue}
-  const k=pt.k.map(v=>v*2*Math.PI/a),q=basis.map(g=>k.map((v,i)=>v+g[i]*2*Math.PI/a));
+  const k=pt.k,q=basis.map(g=>k.map((v,i)=>v+g[i]*2*Math.PI/a));
   const el=q.map(v=>[pt.x,3.80998212*v.reduce((s,x)=>s+x*x,0)]);
   const nfe=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facN)).slice(0,nb).map(e=>[pt.x,e]);
   const pp=symmetricEigenvalues(siPlaneWaveHamiltonian(k,a,facP)).slice(0,nb).map(e=>[pt.x,e]);
@@ -97,6 +97,20 @@ async function openSiliconPage(){
  $("materialValence").textContent=m.valenceElectrons+" elettroni di valenza · "+m.electronConfiguration;$("materialValence").classList.remove("hidden");
  switchView("material");$("aluminumVisuals").classList.remove("hidden");
  document.querySelector("#aluminumVisuals article h2").textContent=m.name+" · struttura diamante";
+ document.querySelector("#aluminumVisuals article h2").textContent="Silicio · diamante (FCC + base di due atomi)";
+ document.querySelector("#aluminumVisuals .lattice-parameter").insertAdjacentHTML("beforeend",'<small class="model-intro">Cella convenzionale FCC con base doppia: 8 atomi di Si.</small>');
+ document.querySelector("#emptyLatticeChart").parentElement.querySelector(".model-caption").textContent="EL: elettroni liberi ripiegati nella zona di Brillouin del reticolo FCC. La base diatomica e il potenziale periodico sono trascurati.";
+ const cards=document.querySelectorAll(".band-model-card");
+ cards[1].querySelector(".model-intro").textContent="NFE: onde piane accoppiate dal potenziale periodico del diamante. I primi form factor empirici del silicio sono V3 = −0,2241 Ry e V8 = 0,0551 Ry.";
+ cards[1].querySelector(".model-caption").textContent="Il modello usa i form factor V3 e V8; gli altri sono posti a zero. È un’approssimazione didattica, non un fit ai dati DFT.";
+ cards[2].querySelector(".model-intro").textContent="Tight Binding sp³ Slater–Koster a primi vicini, con due sottoreticoli A e B e otto bande: quattro orbitali s, px, py, pz per atomo.";
+ cards[2].querySelector(".model-caption").textContent="Parametri iniziali empirici per il silicio (sp³ ortogonale): onsite s = −5,20 eV, p = 1,715 eV; hopping s-s = −1,80, s-p = 2,70, p-p σ = 3,00 e p-p π = −0,75 eV. Valori indicativi, da rifinire.";
+ cards[3].querySelector("h3").textContent="Pseudopotenziale empirico · Si";
+ cards[3].querySelector(".model-intro").textContent="Potenziale empirico locale per il reticolo diamante, espanso in onde piane. Usa i form factor del silicio V3 = −0,2241 Ry, V8 = 0,0551 Ry e V11 = 0,0724 Ry.";
+ cards[3].querySelector(".model-controls").style.display="none";
+ cards[1].querySelector(".model-controls").style.display="none";
+ document.querySelectorAll(".tb-inputs input").forEach(input=>input.disabled=true);
+
  document.querySelector("#aluminumVisuals article:nth-child(2) p").textContent="Reticolo reciproco "+m.reciprocal.bravais+" · "+m.reciprocal.zone;
  document.querySelector("#aluminumVisuals .lattice-parameter>span").textContent="GEOMETRIA RILASSATA · CELLA CONVENZIONALE";
  document.querySelector("#aluminumVisuals .lattice-grid").innerHTML="<span><i>a</i><b>"+a.toFixed(3).replace(".",",")+" Å</b></span><span><i>b</i><b>"+a.toFixed(3).replace(".",",")+" Å</b></span><span><i>c</i><b>"+a.toFixed(3).replace(".",",")+" Å</b></span><span><i>α</i><b>90°</b></span><span><i>β</i><b>90°</b></span><span><i>γ</i><b>90°</b></span>";
