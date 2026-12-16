@@ -103,7 +103,8 @@ async function openSiliconPage(){
  const cards=document.querySelectorAll(".band-model-card");
  cards[1].querySelector(".model-intro").textContent="NFE: onde piane accoppiate dal potenziale periodico del diamante. I primi form factor empirici del silicio sono V3 = −0,2241 Ry e V8 = 0,0551 Ry.";
  cards[1].querySelector(".model-intro").insertAdjacentHTML("afterend",'<p class="model-intro">Il modello usa i form factor V3 e V8; gli altri sono posti a zero. È un’approssimazione didattica, non un fit ai dati DFT.</p>');
- cards[2].querySelector(".model-intro").textContent="Tight Binding sp³ Slater–Koster a primi vicini, con due sottoreticoli A e B e otto bande: quattro orbitali s, px, py, pz per atomo.";
+ cards[2].querySelector("h3").textContent="Tight Binding · diamante";
+  cards[2].querySelector(".model-intro").textContent="Tight Binding sp³ Slater–Koster a primi vicini, con due sottoreticoli A e B e otto bande: quattro orbitali s, px, py, pz per atomo.";
  cards[2].querySelector(".model-caption").textContent="Parametri iniziali empirici per il silicio (sp³ ortogonale): onsite s = −5,20 eV, p = 1,715 eV; hopping s-s = −1,80, s-p = 2,70, p-p σ = 3,00 e p-p π = −0,75 eV. Valori indicativi, da rifinire.";
  cards[3].querySelector("h3").textContent="Pseudopotenziale empirico · Si";
  cards[3].querySelector(".model-intro").textContent="Potenziale empirico locale per il reticolo diamante, espanso in onde piane. Usa i form factor del silicio V3 = −0,2241 Ry, V8 = 0,0551 Ry e V11 = 0,0724 Ry.";
@@ -345,6 +346,7 @@ function getModelParameter(id,fallback,min,max){
  return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;
 }
 function renderModelChart(id,curves,path,color,yTitle="E − E_F (eV)"){
+ const chart=$(id);if(chart)chart.replaceChildren();
  const traces=curves.map((curve,index)=>({
   x:curve.x,y:curve.y,type:"scatter",mode:"lines",
   name:"Banda "+(index+1),showlegend:false,
@@ -353,7 +355,7 @@ function renderModelChart(id,curves,path,color,yTitle="E − E_F (eV)"){
  }));
  const shapes=[{type:"line",xref:"paper",x0:0,x1:1,yref:"y",y0:0,y1:0,line:{color:"#ff5d63",width:1.6,dash:"solid"}}]
   .concat(path.separators.map(x=>({type:"line",xref:"x",x0:x,x1:x,yref:"paper",y0:0,y1:1,line:{color:"#3b4853",width:1,dash:"dot"}})));
- Plotly.newPlot($(id),traces,{
+ Plotly.newPlot(chart||$(id),traces,{
   autosize:true,margin:{l:54,r:14,t:10,b:43},
   paper_bgcolor:"#0e151d",plot_bgcolor:"#0e151d",
   font:{family:"DM Mono, monospace",size:9,color:"#a2afbb"},
