@@ -194,7 +194,7 @@ async function openDiamondPage(){
  cards[2].querySelector(".model-caption").textContent="Modello didattico sp³ a due sottoreticoli FCC. I parametri sono regolabili e il riferimento energetico è stimato dal modello.";
  cards[3].querySelector("h3").textContent="Pseudopotenziale · diamante";
  cards[3].querySelector(".model-intro").textContent="Pseudopotenziale locale in base di onde piane, con valenza Z = 4 e raggio del core regolabile.";
- cards[3].querySelector(".model-caption").textContent="Potenziale locale di Ashcroft; il raggio iniziale è un parametro didattico regolabile.";
+ const diamondPseudoCaption=cards[3].querySelector(".model-caption")||document.createElement("p");diamondPseudoCaption.classList.add("model-caption");diamondPseudoCaption.textContent="Potenziale locale di Ashcroft; il raggio iniziale è un parametro didattico regolabile.";if(!diamondPseudoCaption.parentElement)cards[3].appendChild(diamondPseudoCaption);
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento bande DFT AFLOW del diamante…</div>';
  try{
   await new Promise((resolve,reject)=>{let attempts=0;const start=()=>{if(window.Plotly){resolve();return;}if(attempts++>80){reject(new Error("Libreria dei grafici non caricata"));return;}setTimeout(start,100);};start();});
