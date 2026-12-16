@@ -195,9 +195,11 @@ async function openDiamondPage(){
  cards[3].querySelector("h3").textContent="Pseudopotenziale · diamante";
  cards[3].querySelector(".model-intro").textContent="Pseudopotenziale locale in base di onde piane, con valenza Z = 4 e raggio del core regolabile.";
  cards[3].querySelector(".model-caption").textContent="Potenziale locale di Ashcroft; il raggio iniziale è un parametro didattico regolabile.";
- drawAluminumViews(a,"C");
- const modelData={symbol:"C",name:"Carbonio",atomicNumber:6,valenceElectrons:4,electronConfiguration:"[He] 2s² 2p²",structure:{name:"Diamante (FCC + base doppia)",latticeConstantAngstrom:a},bandPath:currentAlKPath,pointsPerSegment:20,dftData:""};
- try{renderBandModels(currentAlKPath,a,20);currentBandMaterial="C";}catch(modelError){console.error("Diamond model rendering failed",modelError);["emptyLatticeChart","nearlyFreeChart","tightBindingChart","pseudoPotentialChart"].forEach(id=>{const chart=$(id);if(chart)chart.innerHTML='<div class="empty-state">Errore nel calcolo del modello: '+escapeHtml(modelError.message)+'</div>';});}
+ try{
+  await new Promise((resolve,reject)=>{let attempts=0;const start=()=>{if(window.Plotly){resolve();return;}if(attempts++>80){reject(new Error("Libreria dei grafici non caricata"));return;}setTimeout(start,100);};start();});
+  drawAluminumViews(a,"C");
+  renderBandModels(currentAlKPath,a,20);currentBandMaterial="C";
+ }catch(modelError){console.error("Diamond chart initialization failed",modelError);["alCell3d","alBz3d","emptyLatticeChart","nearlyFreeChart","tightBindingChart","pseudoPotentialChart"].forEach(id=>{const chart=$(id);if(chart)chart.innerHTML='<div class="empty-state">Grafico non disponibile: '+escapeHtml(modelError.message)+'</div>';});}
  $("dftBandChart").innerHTML='<div class="empty-state"><span class="loader"></span> Caricamento bande DFT AFLOW del diamante…</div>';
  try{
   const result=await api({action:"detail",aurl:"aflowlib.duke.edu:AFLOWDATA/LIB1_WEB/C:GGA:01Apr2000/A4"});
