@@ -213,7 +213,7 @@ function renderBccModels(m){
   const el=g.map(q=>3.80998212/controls.mass*q.reduce((s,v)=>s+v*v,0)).sort((x,y)=>x-y);
   const nfe=symmetricEigenvalues(bccPlaneWaveHamiltonian(k,a,basis,controls.v2,controls.v4));
   const pp=symmetricEigenvalues(bccPlaneWaveHamiltonian(k,a,basis,0,0,controls.rc));
-  const tb=[-8*controls.hop*Math.cos(k[0]*a/2)*Math.cos(k[1]*a/2)*Math.cos(k[2]*a/2)];
+  const tb=[8*controls.hop*Math.cos(k[0]*a/2)*Math.cos(k[1]*a/2)*Math.cos(k[2]*a/2)];
   [el,nfe,tb,pp].forEach((bandSet,mi)=>models[mi].push(bandSet.map(e=>[point.x,e])));
   ef.push(tb[0]);
  }
